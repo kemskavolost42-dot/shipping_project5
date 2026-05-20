@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление экипажем</h1>
+
+    <form id="crewForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="crewId">
+        <div class="mb-3">
+            <label for="firstName" class="form-label">Имя:</label>
+            <input type="text" class="form-control" id="firstName" required>
+        </div>
+        <div class="mb-3">
+            <label for="lastName" class="form-label">Фамилия:</label>
+            <input type="text" class="form-control" id="lastName" required>
+        </div>
+        <div class="mb-3">
+            <label for="position" class="form-label">Должность:</label>
+            <input type="text" class="form-control" id="position" required>
+        </div>
+        <div class="mb-3">
+            <label for="shipId" class="form-label">Судно:</label>
+            <select class="form-select" id="shipId" required>
+                <option value="">Выберите судно</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить члена экипажа</button>
+        <button type="button" id="updateCrewButton" class="btn btn-secondary">Обновить члена экипажа</button>
+        <button type="button" id="clearCrewButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="crewTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Имя</th>
+                <th>Фамилия</th>
+                <th>Должность</th>
+                <th>Судно</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные об экипаже будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const crewForm = document.getElementById('crewForm');
+            const crewTable = document.getElementById('crewTable').getElementsByTagName('tbody')[0];
+            const updateCrewButton = document.getElementById('updateCrewButton');
+            const clearCrewButton = document.getElementById('clearCrewButton');
+
+            let crewMembers = [];
+            let ships = [];
+
+            // Получение и отображение экипажа
+            fetchCrew();
+
+            // Получение списка судов и заполнение выпадающего списка
+            fetchShips();
+
+            // Добавление члена экипажа
+            crewForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const crewId = document.getElementById('crewId').value;
+                const firstName = document.getElementById('firstName').value;
+                const lastName = document.getElementById('lastName').value;
+                const position = document.getElementById('position').value;
+                const shipId = document.getElementById('shipId').value;
+
+                const crewData = {
+                    first_name: firstName,
+                    last_name: lastName,
+                    position: position,
+                    ship_id: shipId
+                };
+
+                if (crewId) {
+                    updateCrew(crewId, crewData);
+                } else {
+                    addCrew(crewData);
+                }
+            });
+
+            // Обновление члена экипажа
+            updateCrewButton.addEventListener('click', function() {
+                const crewId = document.getElementById('crewId').value;
+                if (!crewId) {
+                    alert('Пожалуйста, выберите члена экипажа для обновления');
+                    return;
+                }
+                crewForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы экипажа
+            clearCrewButton.addEventListener('click', function() {
+                crewForm.reset();
+                document.getElementById('crewId').value = '';
+            });
+
+            function fetchCrew() {
+    fetch('/api/crew')  // Используем обновленный API
+        .then(response => response.json())
+        .then(data => {
+            crewMembers = data;
+            crewTable.innerHTML = '';
+            data.forEach(member => {
+                const row = crewTable.insertRow();
+                row.insertCell(0).textContent = member.crew_id;
+                row.insertCell(1).textContent = member.first_name;
+                row.insertCell(2).textContent = member.last_name;
+                row.insertCell(3).textContent = member.position;
+                row.insertCell(4).textContent = member.ship_name;  // Используем ship_name
+
+                            const actionsCell = row.insertCell(5);
+                            const editButton = document.createElement('button');
+                            editButton.textContent = 'Редактировать';
+                            editButton.className = 'btn btn-sm btn-warning me-2';
+                            editButton.onclick = () => editCrew(member);
+                            actionsCell.appendChild(editButton);
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.textContent = 'Удалить';
+                            deleteButton.className = 'btn btn-sm btn-danger';
+                            deleteButton.onclick = () => confirmDeleteCrew(member.crew_id);
+                            actionsCell.appendChild(deleteButton);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function fetchShips() {
+                fetch('/api/ships')
+                    .then(response => response.json())
+                    .then(data => {
+                        ships = data;
+                        const shipSelect = document.getElementById('shipId');
+                        shipSelect.innerHTML = '<option value="">Выберите судно</option>';
+                        data.forEach(ship => {
+                            const option = document.createElement('option');
+                            option.value = ship.ship_id;
+                            option.textContent = ship.name;
+                            shipSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function getShipName(shipId) {
+                const ship = ships.find(ship => ship.ship_id == shipId);
+                return ship ? ship.name : shipId;
+            }
+
+            function addCrew(crew) {
+                fetch('/api/crew', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(crew),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCrew();
+                    crewForm.reset();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при добавлении члена экипажа: ' + error.message);
+                });
+            }
+
+            function updateCrew(crewId, crew) {
+                fetch(`/api/crew/${crewId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(crew),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCrew();
+                    crewForm.reset();
+                    document.getElementById('crewId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении члена экипажа: ' + error.message);
+                });
+            }
+
+            function confirmDeleteCrew(crewId) {
+                if (confirm('Вы уверены, что хотите удалить этого члена экипажа?')) {
+                    deleteCrew(crewId);
+                }
+            }
+
+            function deleteCrew(crewId) {
+                fetch(`/api/crew/${crewId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCrew();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении члена экипажа: ' + error.message);
+                });
+            }
+
+            function editCrew(member) {
+                document.getElementById('crewId').value = member.crew_id;
+                document.getElementById('firstName').value = member.first_name;
+                document.getElementById('lastName').value = member.last_name;
+                document.getElementById('position').value = member.position;
+                document.getElementById('shipId').value = member.ship_id;
+            }
+        });
+    </script>
+{% endblock %}

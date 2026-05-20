@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Сводка о координатах судов</h1>
+
+    <table id="coordinatesReportTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID судна</th>
+                <th>Название судна</th>
+                <th>Координаты</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о координатах будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const coordinatesReportTable = document.getElementById('coordinatesReportTable').getElementsByTagName('tbody')[0];
+
+            // Получение и отображение сводки о координатах
+            fetchCoordinatesReport();
+
+            function fetchCoordinatesReport() {
+                fetch('/api/coordinatesreport')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        coordinatesReportTable.innerHTML = '';
+                        if (data && data.length > 0) {
+                            data.forEach(coord => {
+                                const row = coordinatesReportTable.insertRow();
+                                row.insertCell(0).textContent = coord.ship_id;
+                                row.insertCell(1).textContent = coord.name;
+                                row.insertCell(2).textContent = coord.coordinates || 'Нет координат';
+                            });
+                        } else {
+                            const row = coordinatesReportTable.insertRow();
+                            const cell = row.insertCell(0);
+                            cell.colSpan = 3;
+                            cell.textContent = 'Нет данных о координатах';
+                        }
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+        });
+    </script>
+{% endblock %}

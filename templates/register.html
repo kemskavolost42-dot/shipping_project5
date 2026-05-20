@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="text-center mb-4">Регистрация</h2>
+        <form method="POST" action="{{ url_for('auth.register') }}" class="bg-light p-4 rounded shadow-sm">
+            <div class="mb-3">
+                <label for="username" class="form-label">Имя пользователя:</label>
+                <input type="text" class="form-control" id="username" name="username" required placeholder="Введите имя пользователя">
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Пароль:</label>
+                <input type="password" class="form-control" id="password" name="password" required minlength="4" placeholder="Минимум 4 символа">
+                <div class="form-text">Минимальная длина пароля — 4 символа.</div>
+            </div>
+            <div class="mb-3">
+                <label for="role" class="form-label">Тип аккаунта:</label>
+                <select class="form-select" id="role" name="role">
+                    <option value="user">Пассажир (покупка билетов)</option>
+                    <option value="customer">Заказчик (транспортные перевозки)</option>
+                </select>
+                <div class="form-text">
+                    <strong>Пассажир</strong> — может покупать билеты на пассажирские рейсы.<br>
+                    <strong>Заказчик</strong> — может оформлять заказы на грузовые перевозки.
+                </div>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">Уже есть аккаунт? Войти</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>&#128203; Мои транспортные заказы</h1>
+<p class="text-muted">Здесь отображаются все ваши заказы на грузовые перевозки.</p>
+
+<div id="ordersContainer">
+    <!-- Заполняется JavaScript -->
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadMyOrders();
+});
+
+function loadMyOrders() {
+    fetch('/api/transportorders')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('ordersContainer');
+
+            if (data.error) {
+                container.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info">
+                        <h5>У вас пока нет транспортных заказов</h5>
+                        <p>Вы можете оформить заказ в разделе <a href="{{ url_for('auth.transport_orders_page') }}">"Заказать перевозку"</a>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="row">';
+            data.forEach(order => {
+                const statusColor = getStatusColor(order.status);
+                const statusText = translateStatus(order.status);
+
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-${statusColor} h-100">
+                            <div class="card-header bg-${statusColor} text-white d-flex justify-content-between align-items-center">
+                                <span><strong>Заказ #${order.transport_order_id}</strong></span>
+                                <span class="badge bg-light text-dark">${statusText}</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-2">
+                                    <div class="col-6"><strong>Рейс:</strong> #${order.voyage_id}</div>
+                                    <div class="col-6"><strong>Судно:</strong> ${order.ship_name || '—'}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Описание груза:</strong> ${order.cargo_description || '—'}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-6"><strong>Вес:</strong> ${order.cargo_weight ? order.cargo_weight.toFixed(2) + ' кг' : '—'}</div>
+                                    <div class="col-6"><strong>Стоимость:</strong> ${order.total_price ? order.total_price.toFixed(2) + ' руб.' : '—'}</div>
+                                </div>
+                                <hr>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Маршрут перевозки:</strong></div>
+                                </div>
+                                <div class="row mb-2 text-center">
+                                    <div class="col-5">
+                                        <small class="text-muted">Отправление</small><br>
+                                        <strong>${order.from_port_name || '—'}</strong>
+                                    </div>
+                                    <div class="col-2 align-self-center">
+                                        <span style="font-size: 1.5rem;">&#8594;</span>
+                                    </div>
+                                    <div class="col-5">
+                                        <small class="text-muted">Назначение</small><br>
+                                        <strong>${order.to_port_name || '—'}</strong>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <strong>Время отправления рейса:</strong><br>
+                                        ${formatDateTime(order.departure_time)}
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>Время прибытия рейса:</strong><br>
+                                        ${formatDateTime(order.arrival_time)}
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12"><small class="text-muted">Заказ создан: ${formatDateTime(order.order_date)}</small></div>
+                                </div>
+                            </div>
+                            ${order.status === 'pending' ? `
+                            <div class="card-footer">
+                                <button class="btn btn-sm btn-danger" onclick="deleteOrder(${order.transport_order_id})">&#10060; Отменить заказ</button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Ошибка загрузки заказов:', error);
+            document.getElementById('ordersContainer').innerHTML =
+                '<div class="alert alert-danger">Ошибка загрузки данных</div>';
+        });
+}
+
+function deleteOrder(orderId) {
+    if (!confirm('Вы уверены, что хотите отменить этот заказ?')) return;
+
+    fetch('/api/transportorders/' + orderId, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert(data.message);
+            loadMyOrders();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при отмене заказа');
+    });
+}
+
+function formatDateTime(dt) {
+    if (!dt) return '—';
+    const d = new Date(dt);
+    return d.toLocaleString('ru-RU');
+}
+
+function getStatusColor(status) {
+    switch (status) {
+        case 'pending': return 'warning';
+        case 'confirmed': return 'info';
+        case 'in_transit': return 'primary';
+        case 'completed': return 'success';
+        case 'cancelled': return 'danger';
+        default: return 'light';
+    }
+}
+
+function translateStatus(status) {
+    switch (status) {
+        case 'pending': return 'Ожидает подтверждения';
+        case 'confirmed': return 'Подтверждён';
+        case 'in_transit': return 'В пути';
+        case 'completed': return 'Выполнен';
+        case 'cancelled': return 'Отменён';
+        default: return status;
+    }
+}
+</script>
+{% endblock %}

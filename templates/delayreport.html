@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Сводка о задержках судов</h1>
+
+    <table id="delayReportTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Судно</th>
+                <th>Порт</th>
+                <th>Причина задержки</th>
+                <th>Продолжительность задержки (минуты)</th>
+                <th>Дата отчета</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о задержках будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const delayReportTable = document.getElementById('delayReportTable').getElementsByTagName('tbody')[0];
+
+            // Получение и отображение сводки о задержках
+            fetchDelayReport();
+
+            function fetchDelayReport() {
+                fetch('/api/delayreport')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        delayReportTable.innerHTML = '';
+                        if (data && data.length > 0) {
+                            data.forEach(delay => {
+                                const row = delayReportTable.insertRow();
+                                row.insertCell(0).textContent = delay.report_id;
+                                row.insertCell(1).textContent = delay.ship_name || 'Неизвестно';
+                                row.insertCell(2).textContent = delay.port_name || 'Неизвестно';
+                                row.insertCell(3).textContent = delay.delay_reason || 'Нет причины';
+                                row.insertCell(4).textContent = delay.delay_duration || 0;
+                                row.insertCell(5).textContent = delay.report_date ? new Date(delay.report_date).toLocaleString('ru-RU') : 'Не указано';
+                            });
+                        } else {
+                            const row = delayReportTable.insertRow();
+                            const cell = row.insertCell(0);
+                            cell.colSpan = 6;
+                            cell.textContent = 'Нет данных о задержках';
+                        }
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+        });
+    </script>
+{% endblock %}

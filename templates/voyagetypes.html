@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Типы рейсов</h1>
+
+<form id="voyageTypeForm" class="bg-light p-4 rounded mb-4">
+    <input type="hidden" id="voyageTypeId">
+    <div class="mb-3">
+        <label for="typeName" class="form-label">Название типа:</label>
+        <input type="text" class="form-control" id="typeName" required placeholder="Например: Грузовой">
+    </div>
+    <div class="mb-3">
+        <label for="typeDescription" class="form-label">Описание:</label>
+        <input type="text" class="form-control" id="typeDescription" placeholder="Описание типа рейса">
+    </div>
+    <button type="submit" class="btn btn-primary">Добавить тип</button>
+    <button type="button" id="updateTypeButton" class="btn btn-secondary">Обновить тип</button>
+    <button type="button" id="clearButton" class="btn btn-light">Очистить</button>
+</form>
+
+<table id="voyageTypeTable" class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Описание</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+    </tbody>
+</table>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('voyageTypeForm');
+    const table = document.getElementById('voyageTypeTable').getElementsByTagName('tbody')[0];
+    const updateButton = document.getElementById('updateTypeButton');
+    const clearButton = document.getElementById('clearButton');
+
+    let voyageTypes = [];
+
+    fetchVoyageTypes();
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const id = document.getElementById('voyageTypeId').value;
+        const name = document.getElementById('typeName').value;
+        const description = document.getElementById('typeDescription').value;
+
+        const data = { type_name: name, description: description };
+
+        if (id) {
+            updateVoyageType(id, data);
+        } else {
+            addVoyageType(data);
+        }
+    });
+
+    updateButton.addEventListener('click', function() {
+        const id = document.getElementById('voyageTypeId').value;
+        if (!id) {
+            alert('Пожалуйста, выберите тип для обновления');
+            return;
+        }
+        form.dispatchEvent(new Event('submit'));
+    });
+
+    clearButton.addEventListener('click', function() {
+        form.reset();
+        document.getElementById('voyageTypeId').value = '';
+    });
+
+    function fetchVoyageTypes() {
+        fetch('/api/voyagetypes')
+            .then(response => response.json())
+            .then(data => {
+                voyageTypes = data;
+                renderTable();
+            })
+            .catch(error => console.error('Ошибка:', error));
+    }
+
+    function renderTable() {
+        table.innerHTML = '';
+        voyageTypes.forEach(vt => {
+            const row = table.insertRow();
+            row.insertCell(0).textContent = vt.voyage_type_id;
+            row.insertCell(1).textContent = vt.type_name;
+            row.insertCell(2).textContent = vt.description || '';
+
+            const actionsCell = row.insertCell(3);
+            const editButton = document.createElement('button');
+            editButton.textContent = 'Редактировать';
+            editButton.className = 'btn btn-sm btn-warning me-2';
+            editButton.onclick = () => editVoyageType(vt);
+            actionsCell.appendChild(editButton);
+
+            const deleteButton = document.createElement('button');
+            deleteButton.textContent = 'Удалить';
+            deleteButton.className = 'btn btn-sm btn-danger';
+            deleteButton.onclick = () => confirmDelete(vt.voyage_type_id);
+            actionsCell.appendChild(deleteButton);
+        });
+    }
+
+    function addVoyageType(data) {
+        fetch('/api/voyagetypes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+            fetchVoyageTypes();
+            form.reset();
+        })
+        .catch(error => console.error('Ошибка:', error));
+    }
+
+    function updateVoyageType(id, data) {
+        fetch('/api/voyagetypes/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+            fetchVoyageTypes();
+            form.reset();
+            document.getElementById('voyageTypeId').value = '';
+        })
+        .catch(error => console.error('Ошибка:', error));
+    }
+
+    function editVoyageType(vt) {
+        document.getElementById('voyageTypeId').value = vt.voyage_type_id;
+        document.getElementById('typeName').value = vt.type_name;
+        document.getElementById('typeDescription').value = vt.description || '';
+    }
+
+    function confirmDelete(id) {
+        if (confirm('Вы уверены, что хотите удалить этот тип рейса?')) {
+            fetch('/api/voyagetypes/' + id, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('Ошибка: ' + data.error);
+                    } else {
+                        alert(data.message);
+                        fetchVoyageTypes();
+                    }
+                })
+                .catch(error => console.error('Ошибка:', error));
+        }
+    }
+});
+</script>
+{% endblock %}

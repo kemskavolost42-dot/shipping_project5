@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление портами</h1>
+
+    <form id="portForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="portId">
+        <div class="mb-3">
+            <label for="portName" class="form-label">Название:</label>
+            <input type="text" class="form-control" id="portName" required>
+        </div>
+        <div class="mb-3">
+            <label for="portCountry" class="form-label">Страна:</label>
+            <input type="text" class="form-control" id="portCountry" required>
+        </div>
+        <div class="mb-3">
+            <label for="portCoordinates" class="form-label">Координаты:</label>
+            <input type="text" class="form-control" id="portCoordinates" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить порт</button>
+        <button type="button" id="updatePortButton" class="btn btn-secondary">Обновить порт</button>
+        <button type="button" id="clearPortButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="portsTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Страна</th>
+                <th>Координаты</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о портах будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const portForm = document.getElementById('portForm');
+            const portsTable = document.getElementById('portsTable').getElementsByTagName('tbody')[0];
+            const updatePortButton = document.getElementById('updatePortButton');
+            const clearPortButton = document.getElementById('clearPortButton');
+
+            // Получение и отображение портов
+            fetchPorts();
+
+            // Добавление порта
+            portForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const portId = document.getElementById('portId').value;
+                const portName = document.getElementById('portName').value;
+                const portCountry = document.getElementById('portCountry').value;
+                const portCoordinates = document.getElementById('portCoordinates').value;
+
+                const portData = {
+                    name: portName,
+                    country: portCountry,
+                    coordinates: portCoordinates
+                };
+
+                if (portId) {
+                    updatePort(portId, portData);
+                } else {
+                    addPort(portData);
+                }
+            });
+
+            // Обновление порта
+            updatePortButton.addEventListener('click', function() {
+                const portId = document.getElementById('portId').value;
+                if (!portId) {
+                    alert('Пожалуйста, выберите порт для обновления');
+                    return;
+                }
+                portForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы
+            clearPortButton.addEventListener('click', function() {
+                portForm.reset();
+                document.getElementById('portId').value = '';
+            });
+
+            function fetchPorts() {
+                fetch('/api/ports')
+                    .then(response => response.json())
+                    .then(data => {
+                        portsTable.innerHTML = '';
+                        data.forEach(port => {
+                            const row = portsTable.insertRow();
+                            row.insertCell(0).textContent = port.port_id;
+                            row.insertCell(1).textContent = port.name;
+                            row.insertCell(2).textContent = port.country;
+                            row.insertCell(3).textContent = port.coordinates;
+
+                            const actionsCell = row.insertCell(4);
+                            const editButton = document.createElement('button');
+                            editButton.textContent = 'Редактировать';
+                            editButton.className = 'btn btn-sm btn-warning me-2';
+                            editButton.onclick = () => editPort(port);
+                            actionsCell.appendChild(editButton);
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.textContent = 'Удалить';
+                            deleteButton.className = 'btn btn-sm btn-danger';
+                            deleteButton.onclick = () => deletePort(port.port_id);
+                            actionsCell.appendChild(deleteButton);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function addPort(port) {
+                fetch('/api/ports', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(port),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchPorts();
+                    portForm.reset();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при добавлении порта: ' + error.message);
+                });
+            }
+
+            function updatePort(portId, port) {
+                fetch(`/api/ports/${portId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(port),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchPorts();
+                    portForm.reset();
+                    document.getElementById('portId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении порта: ' + error.message);
+                });
+            }
+
+            function deletePort(portId) {
+                fetch(`/api/ports/${portId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchPorts();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении порта: ' + error.message);
+                });
+            }
+
+            function editPort(port) {
+                document.getElementById('portId').value = port.port_id;
+                document.getElementById('portName').value = port.name;
+                document.getElementById('portCountry').value = port.country;
+                document.getElementById('portCoordinates').value = port.coordinates;
+            }
+        });
+    </script>
+{% endblock %}

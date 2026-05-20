@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление типами грузов</h1>
+
+    <form id="cargoTypeForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="typeId">
+        <div class="mb-3">
+            <label for="typeName" class="form-label">Название типа груза:</label>
+            <input type="text" class="form-control" id="typeName" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить тип груза</button>
+        <button type="button" id="updateTypeButton" class="btn btn-secondary">Обновить тип груза</button>
+        <button type="button" id="clearTypeButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="cargoTypeTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название типа груза</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о типах грузов будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cargoTypeForm = document.getElementById('cargoTypeForm');
+            const cargoTypeTable = document.getElementById('cargoTypeTable').getElementsByTagName('tbody')[0];
+            const updateTypeButton = document.getElementById('updateTypeButton');
+            const clearTypeButton = document.getElementById('clearTypeButton');
+
+            // Получение и отображение типов грузов
+            fetchCargoTypes();
+
+            // Добавление типа груза
+            cargoTypeForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const typeId = document.getElementById('typeId').value;
+                const typeName = document.getElementById('typeName').value;
+
+                const typeData = {
+                    type_name: typeName
+                };
+
+                if (typeId) {
+                    updateCargoType(typeId, typeData);
+                } else {
+                    addCargoType(typeData);
+                }
+            });
+
+            // Обновление типа груза
+            updateTypeButton.addEventListener('click', function() {
+                const typeId = document.getElementById('typeId').value;
+                if (!typeId) {
+                    alert('Пожалуйста, выберите тип груза для обновления');
+                    return;
+                }
+                cargoTypeForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы типа груза
+            clearTypeButton.addEventListener('click', function() {
+                cargoTypeForm.reset();
+                document.getElementById('typeId').value = '';
+            });
+
+            function fetchCargoTypes() {
+                fetch('/api/cargotypes')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        cargoTypeTable.innerHTML = '';
+                        data.forEach(type => {
+                            const row = cargoTypeTable.insertRow();
+                            row.insertCell(0).textContent = type.type_id;
+                            row.insertCell(1).textContent = type.type_name;
+
+                            const actionsCell = row.insertCell(2);
+                            const editButton = document.createElement('button');
+                            editButton.textContent = 'Редактировать';
+                            editButton.className = 'btn btn-sm btn-warning me-2';
+                            editButton.onclick = () => editCargoType(type);
+                            actionsCell.appendChild(editButton);
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.textContent = 'Удалить';
+                            deleteButton.className = 'btn btn-sm btn-danger';
+                            deleteButton.onclick = () => confirmDeleteCargoType(type.type_id);
+                            actionsCell.appendChild(deleteButton);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function addCargoType(type) {
+    fetch('/api/cargotypes', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(type),
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(err => { throw new Error(err.error); });
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('Успешно:', data);
+        fetchCargoTypes();
+        cargoTypeForm.reset();
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при добавлении типа груза: ' + error.message);
+    });
+}
+
+
+            function updateCargoType(typeId, type) {
+                fetch(`/api/cargotypes/${typeId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(type),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCargoTypes();
+                    cargoTypeForm.reset();
+                    document.getElementById('typeId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении типа груза: ' + error.message);
+                });
+            }
+
+            function editCargoType(type) {
+                document.getElementById('typeId').value = type.type_id;
+                document.getElementById('typeName').value = type.type_name;
+            }
+
+            function confirmDeleteCargoType(typeId) {
+                if (confirm('Вы уверены, что хотите удалить этот тип груза?')) {
+                    deleteCargoType(typeId);
+                }
+            }
+
+            function deleteCargoType(typeId) {
+                fetch(`/api/cargotypes/${typeId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCargoTypes();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении типа груза: ' + error.message);
+                });
+            }
+        });
+    </script>
+{% endblock %}

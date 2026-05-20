@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление фрахтователями</h1>
+
+    <form id="chartererForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="chartererId">
+        <div class="mb-3">
+            <label for="name" class="form-label">Название:</label>
+            <input type="text" class="form-control" id="name" required>
+        </div>
+        <div class="mb-3">
+            <label for="contactPerson" class="form-label">Контактное лицо:</label>
+            <input type="text" class="form-control" id="contactPerson" required>
+        </div>
+        <div class="mb-3">
+            <label for="phone" class="form-label">Телефон:</label>
+            <input type="text" class="form-control" id="phone" required>
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email:</label>
+            <input type="email" class="form-control" id="email" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить фрахтователя</button>
+        <button type="button" id="updateChartererButton" class="btn btn-secondary">Обновить фрахтователя</button>
+        <button type="button" id="clearChartererButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="chartererTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Контактное лицо</th>
+                <th>Телефон</th>
+                <th>Email</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о фрахтователях будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chartererForm = document.getElementById('chartererForm');
+            const chartererTable = document.getElementById('chartererTable').getElementsByTagName('tbody')[0];
+            const updateChartererButton = document.getElementById('updateChartererButton');
+            const clearChartererButton = document.getElementById('clearChartererButton');
+
+            // Получение и отображение фрахтователей
+            fetchCharterers();
+
+            // Добавление фрахтователя
+            chartererForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const chartererId = document.getElementById('chartererId').value;
+                const name = document.getElementById('name').value;
+                const contactPerson = document.getElementById('contactPerson').value;
+                const phone = document.getElementById('phone').value;
+                const email = document.getElementById('email').value;
+
+                const chartererData = {
+                    name: name,
+                    contact_person: contactPerson,
+                    phone: phone,
+                    email: email
+                };
+
+                if (chartererId) {
+                    updateCharterer(chartererId, chartererData);
+                } else {
+                    addCharterer(chartererData);
+                }
+            });
+
+            // Обновление фрахтователя
+            updateChartererButton.addEventListener('click', function() {
+                const chartererId = document.getElementById('chartererId').value;
+                if (!chartererId) {
+                    alert('Пожалуйста, выберите фрахтователя для обновления');
+                    return;
+                }
+                chartererForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы
+            clearChartererButton.addEventListener('click', function() {
+                chartererForm.reset();
+                document.getElementById('chartererId').value = '';
+            });
+
+            function fetchCharterers() {
+                fetch('/api/charterers')
+                    .then(response => response.json())
+                    .then(data => {
+                        chartererTable.innerHTML = '';
+                        data.forEach(charterer => {
+                            const row = chartererTable.insertRow();
+                            row.insertCell(0).textContent = charterer.charterer_id;
+                            row.insertCell(1).textContent = charterer.name;
+                            row.insertCell(2).textContent = charterer.contact_person;
+                            row.insertCell(3).textContent = charterer.phone;
+                            row.insertCell(4).textContent = charterer.email;
+
+                            const actionsCell = row.insertCell(5);
+                            const editButton = document.createElement('button');
+                            editButton.textContent = 'Редактировать';
+                            editButton.className = 'btn btn-sm btn-warning me-2';
+                            editButton.onclick = () => editCharterer(charterer);
+                            actionsCell.appendChild(editButton);
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.textContent = 'Удалить';
+                            deleteButton.className = 'btn btn-sm btn-danger';
+                            deleteButton.onclick = () => deleteCharterer(charterer.charterer_id);
+                            actionsCell.appendChild(deleteButton);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function addCharterer(charterer) {
+                fetch('/api/charterers', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(charterer),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCharterers();
+                    chartererForm.reset();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при добавлении фрахтователя: ' + error.message);
+                });
+            }
+
+            function updateCharterer(chartererId, charterer) {
+                fetch(`/api/charterers/${chartererId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(charterer),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCharterers();
+                    chartererForm.reset();
+                    document.getElementById('chartererId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении фрахтователя: ' + error.message);
+                });
+            }
+
+            function deleteCharterer(chartererId) {
+                fetch(`/api/charterers/${chartererId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchCharterers();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении фрахтователя: ' + error.message);
+                });
+            }
+
+            function editCharterer(charterer) {
+                document.getElementById('chartererId').value = charterer.charterer_id;
+                document.getElementById('name').value = charterer.name;
+                document.getElementById('contactPerson').value = charterer.contact_person;
+                document.getElementById('phone').value = charterer.phone;
+                document.getElementById('email').value = charterer.email;
+            }
+        });
+    </script>
+{% endblock %}

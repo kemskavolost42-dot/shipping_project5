@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление грузами</h1>
+
+    <form id="cargoForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="cargoId">
+        <div class="mb-3">
+            <label for="cargoName" class="form-label">Название груза:</label>
+            <input type="text" class="form-control" id="cargoName" required>
+        </div>
+        <div class="mb-3">
+            <label for="cargoWeight" class="form-label">Вес:</label>
+            <input type="number" step="0.01" class="form-control" id="cargoWeight" required>
+        </div>
+        <div class="mb-3">
+            <label for="cargoType" class="form-label">Тип груза:</label>
+            <select class="form-select" id="cargoType" required>
+                <option value="">Выберите тип груза</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="cargoDescription" class="form-label">Описание:</label>
+            <input type="text" class="form-control" id="cargoDescription">
+        </div>
+        <div class="mb-3">
+            <label for="cargoPrice" class="form-label">Стоимость:</label>
+            <input type="number" step="0.01" class="form-control" id="cargoPrice" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить груз</button>
+        <button type="button" id="updateCargoButton" class="btn btn-secondary">Обновить груз</button>
+        <button type="button" id="clearCargoButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="cargoTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Вес</th>
+                <th>Тип груза</th>
+                <th>Описание</th>
+                <th>Стоимость</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о грузах будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cargoForm = document.getElementById('cargoForm');
+            const cargoTable = document.getElementById('cargoTable').getElementsByTagName('tbody')[0];
+            const updateCargoButton = document.getElementById('updateCargoButton');
+            const clearCargoButton = document.getElementById('clearCargoButton');
+
+            let cargoes = [];
+            let cargoTypes = [];
+
+            // Получение и отображение грузов и типов грузов
+            Promise.all([
+                fetch('/api/cargo').then(response => response.json()),
+                fetch('/api/cargotypes').then(response => response.json())
+            ]).then(([cargoesData, cargoTypesData]) => {
+                cargoes = cargoesData;
+                cargoTypes = cargoTypesData;
+
+                renderCargoes();
+                renderCargoTypes();
+            }).catch(error => console.error('Ошибка:', error));
+
+            // Добавление груза
+            cargoForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const cargoId = document.getElementById('cargoId').value;
+                const cargoName = document.getElementById('cargoName').value;
+                const cargoWeight = document.getElementById('cargoWeight').value;
+                const cargoType = document.getElementById('cargoType').value;
+                const cargoDescription = document.getElementById('cargoDescription').value;
+                const cargoPrice = document.getElementById('cargoPrice').value;
+
+                const cargoData = {
+                    name: cargoName,
+                    weight: cargoWeight,
+                    type_id: cargoType,
+                    description: cargoDescription,
+                    price: cargoPrice
+                };
+
+                if (cargoId) {
+                    updateCargo(cargoId, cargoData);
+                } else {
+                    addCargo(cargoData);
+                }
+            });
+
+            // Обновление груза
+            updateCargoButton.addEventListener('click', function() {
+                const cargoId = document.getElementById('cargoId').value;
+                if (!cargoId) {
+                    alert('Пожалуйста, выберите груз для обновления');
+                    return;
+                }
+                cargoForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы груза
+            clearCargoButton.addEventListener('click', function() {
+                cargoForm.reset();
+                document.getElementById('cargoId').value = '';
+            });
+
+            function renderCargoes() {
+                cargoTable.innerHTML = '';
+                cargoes.forEach(cargo => {
+                    const row = cargoTable.insertRow();
+                    row.insertCell(0).textContent = cargo.cargo_id;
+                    row.insertCell(1).textContent = cargo.name;
+                    row.insertCell(2).textContent = cargo.weight;
+                    row.insertCell(3).textContent = getCargoTypeName(cargo.type_id);
+                    row.insertCell(4).textContent = cargo.description;
+                    row.insertCell(5).textContent = cargo.price;
+
+                    const actionsCell = row.insertCell(6);
+                    const editButton = document.createElement('button');
+                    editButton.textContent = 'Редактировать';
+                    editButton.className = 'btn btn-sm btn-warning me-2';
+                    editButton.onclick = () => editCargo(cargo);
+                    actionsCell.appendChild(editButton);
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Удалить';
+                    deleteButton.className = 'btn btn-sm btn-danger';
+                    deleteButton.onclick = () => confirmDeleteCargo(cargo.cargo_id);
+                    actionsCell.appendChild(deleteButton);
+                });
+            }
+
+            function renderCargoTypes() {
+                const cargoTypeSelect = document.getElementById('cargoType');
+                cargoTypeSelect.innerHTML = '<option value="">Выберите тип груза</option>';
+                cargoTypes.forEach(cargoType => {
+                    const option = document.createElement('option');
+                    option.value = cargoType.type_id;
+                    option.textContent = cargoType.type_name;
+                    cargoTypeSelect.appendChild(option);
+                });
+            }
+
+            function getCargoTypeName(typeId) {
+                const cargoType = cargoTypes.find(cargoType => cargoType.type_id == typeId);
+                return cargoType ? cargoType.type_name : 'Неизвестно';
+            }
+
+            function addCargo(cargo) {
+                fetch('/api/cargo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(cargo),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    return Promise.all([
+                        fetch('/api/cargo').then(response => response.json()),
+                        fetch('/api/cargotypes').then(response => response.json())
+                    ]);
+                })
+                .then(([cargoesData, cargoTypesData]) => {
+                    cargoes = cargoesData;
+                    cargoTypes = cargoTypesData;
+                    renderCargoes();
+                    cargoForm.reset();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при добавлении груза: ' + error.message);
+                });
+            }
+
+            function updateCargo(cargoId, cargo) {
+                fetch(`/api/cargo/${cargoId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(cargo),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    return Promise.all([
+                        fetch('/api/cargo').then(response => response.json()),
+                        fetch('/api/cargotypes').then(response => response.json())
+                    ]);
+                })
+                .then(([cargoesData, cargoTypesData]) => {
+                    cargoes = cargoesData;
+                    cargoTypes = cargoTypesData;
+                    renderCargoes();
+                    cargoForm.reset();
+                    document.getElementById('cargoId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении груза: ' + error.message);
+                });
+            }
+
+            function editCargo(cargo) {
+                document.getElementById('cargoId').value = cargo.cargo_id;
+                document.getElementById('cargoName').value = cargo.name;
+                document.getElementById('cargoWeight').value = cargo.weight;
+                document.getElementById('cargoType').value = cargo.type_id;
+                document.getElementById('cargoDescription').value = cargo.description;
+                document.getElementById('cargoPrice').value = cargo.price;
+            }
+
+            function confirmDeleteCargo(cargoId) {
+                if (confirm('Вы уверены, что хотите удалить этот груз?')) {
+                    deleteCargo(cargoId);
+                }
+            }
+
+            function deleteCargo(cargoId) {
+                fetch(`/api/cargo/${cargoId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => {
+                            throw new Error(err.error);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    return Promise.all([
+                        fetch('/api/cargo').then(response => response.json()),
+                        fetch('/api/cargotypes').then(response => response.json())
+                    ]);
+                })
+                .then(([cargoesData, cargoTypesData]) => {
+                    cargoes = cargoesData;
+                    cargoTypes = cargoTypesData;
+                    renderCargoes();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении груза: ' + error.message);
+                });
+            }
+        });
+    </script>
+{% endblock %}

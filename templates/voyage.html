@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Управление рейсами</h1>
+
+<form id="voyageForm" class="bg-light p-4 rounded mb-4">
+    <input type="hidden" id="voyageId">
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="shipId" class="form-label">Судно:</label>
+            <select class="form-select" id="shipId" required>
+                <option value="">Выберите судно</option>
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="voyageTypeId" class="form-label">Тип рейса:</label>
+            <select class="form-select" id="voyageTypeId" required>
+                <option value="">Выберите тип рейса</option>
+            </select>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="generalCargo" class="form-label">Груз (опционально):</label>
+            <select class="form-select" id="generalCargo">
+                <option value="">Без груза</option>
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="chartererId" class="form-label">Фрахтователь (опционально):</label>
+            <select class="form-select" id="chartererId">
+                <option value="">Без фрахтователя</option>
+            </select>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="loadingPortId" class="form-label">Порт погрузки:</label>
+            <select class="form-select" id="loadingPortId">
+                <option value="">Выберите порт погрузки</option>
+            </select>
+            <div class="form-text">Порт, где судно загружается (берёт пассажиров/груз)</div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="departurePortId" class="form-label">Порт отправления:</label>
+            <select class="form-select" id="departurePortId">
+                <option value="">Выберите порт отправления</option>
+            </select>
+            <div class="form-text">Порт, откуда судно отправляется в рейс после погрузки</div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="arrivalPortId" class="form-label">Порт назначения:</label>
+            <select class="form-select" id="arrivalPortId">
+                <option value="">Выберите порт назначения</option>
+            </select>
+            <div class="form-text">Конечный пункт рейса (выгрузка/высадка)</div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="departureTime" class="form-label">Время отправления:</label>
+            <input type="datetime-local" class="form-control" id="departureTime">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="arrivalTime" class="form-label">Время прибытия:</label>
+            <input type="datetime-local" class="form-control" id="arrivalTime">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="voyageStatus" class="form-label">Статус:</label>
+            <select class="form-select" id="voyageStatus">
+                <option value="planned">Запланирован</option>
+                <option value="active">Активен</option>
+                <option value="completed">Завершён</option>
+                <option value="cancelled">Отменён</option>
+            </select>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Добавить рейс</button>
+    <button type="button" id="updateVoyageButton" class="btn btn-secondary">Обновить рейс</button>
+    <button type="button" id="clearVoyageButton" class="btn btn-light">Очистить</button>
+</form>
+
+<h2>Рейсы</h2>
+<table id="voyageTable" class="table table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Судно</th>
+            <th>Тип</th>
+            <th>Груз</th>
+            <th>Фрахтователь</th>
+            <th>Порт погрузки</th>
+            <th>Порт отправл.</th>
+            <th>Порт назнач.</th>
+            <th>Отправление</th>
+            <th>Прибытие</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="stopsSection" style="display: none;">
+    <h2>Остановки для рейса <span id="selectedVoyageName"></span></h2>
+    <form id="stopForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="stopId">
+        <input type="hidden" id="selectedVoyageId">
+        <div class="mb-3">
+            <label for="stopPortId" class="form-label">Порт:</label>
+            <select class="form-select" id="stopPortId" required>
+                <option value="">Выберите порт</option>
+            </select>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="plannedDepartureTime" class="form-label">План. время отправления:</label>
+                <input type="datetime-local" class="form-control" id="plannedDepartureTime">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="plannedArrivalTime" class="form-label">План. время прибытия:</label>
+                <input type="datetime-local" class="form-control" id="plannedArrivalTime">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="actualDepartureTime" class="form-label">Факт. время отправления:</label>
+                <input type="datetime-local" class="form-control" id="actualDepartureTime">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="actualArrivalTime" class="form-label">Факт. время прибытия:</label>
+                <input type="datetime-local" class="form-control" id="actualArrivalTime">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="delayReason" class="form-label">Причина задержки:</label>
+            <input type="text" class="form-control" id="delayReason" placeholder="Причина задержки (если есть)">
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить остановку</button>
+        <button type="button" id="updateStopButton" class="btn btn-secondary">Обновить остановку</button>
+        <button type="button" id="clearStopButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="stopTable" class="table table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Порт</th>
+                <th>План. отправление</th>
+                <th>План. прибытие</th>
+                <th>Факт. отправление</th>
+                <th>Факт. прибытие</th>
+                <th>Причина задержки</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const voyageForm = document.getElementById('voyageForm');
+    const voyageTable = document.getElementById('voyageTable').getElementsByTagName('tbody')[0];
+    const stopForm = document.getElementById('stopForm');
+    const stopTable = document.getElementById('stopTable').getElementsByTagName('tbody')[0];
+
+    let voyages = [], ships = [], cargoes = [], charterers = [], ports = [], stops = [], voyageTypes = [];
+
+    Promise.all([
+        fetch('/api/ships_simple').then(r => r.json()),
+        fetch('/api/cargo_simple').then(r => r.json()),
+        fetch('/api/charterers').then(r => r.json()),
+        fetch('/api/ports').then(r => r.json()),
+        fetch('/api/voyagetypes').then(r => r.json()),
+        fetch('/api/voyage').then(r => r.json())
+    ]).then(([s, c, ch, p, vt, v]) => {
+        ships = s; cargoes = c; charterers = ch; ports = p; voyageTypes = vt; voyages = v;
+        renderSelects();
+        renderVoyages();
+    }).catch(error => console.error('Ошибка загрузки:', error));
+
+    voyageForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const voyageId = document.getElementById('voyageId').value;
+        const voyageData = {
+            ship_id: parseInt(document.getElementById('shipId').value),
+            voyage_type_id: parseInt(document.getElementById('voyageTypeId').value),
+            general_cargo: document.getElementById('generalCargo').value || null,
+            charterer_id: document.getElementById('chartererId').value || null,
+            loading_port_id: document.getElementById('loadingPortId').value || null,
+            departure_port_id: document.getElementById('departurePortId').value || null,
+            arrival_port_id: document.getElementById('arrivalPortId').value || null,
+            departure_time: document.getElementById('departureTime').value || null,
+            arrival_time: document.getElementById('arrivalTime').value || null,
+            status: document.getElementById('voyageStatus').value
+        };
+
+        if (voyageId) updateVoyage(voyageId, voyageData);
+        else addVoyage(voyageData);
+    });
+
+    stopForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const stopId = document.getElementById('stopId').value;
+        const stopData = {
+            voyage_id: parseInt(document.getElementById('selectedVoyageId').value),
+            port_id: parseInt(document.getElementById('stopPortId').value),
+            planned_departure_time: document.getElementById('plannedDepartureTime').value || null,
+            planned_arrival_time: document.getElementById('plannedArrivalTime').value || null,
+            actual_departure_time: document.getElementById('actualDepartureTime').value || null,
+            actual_arrival_time: document.getElementById('actualArrivalTime').value || null,
+            delay_reason: document.getElementById('delayReason').value || null
+        };
+
+        if (stopId) updateStop(stopId, stopData);
+        else addStop(stopData);
+    });
+
+    document.getElementById('updateVoyageButton').addEventListener('click', () => {
+        if (!document.getElementById('voyageId').value) { alert('Выберите рейс для обновления'); return; }
+        voyageForm.dispatchEvent(new Event('submit'));
+    });
+    document.getElementById('clearVoyageButton').addEventListener('click', () => {
+        voyageForm.reset(); document.getElementById('voyageId').value = '';
+    });
+    document.getElementById('updateStopButton').addEventListener('click', () => {
+        if (!document.getElementById('stopId').value) { alert('Выберите остановку'); return; }
+        stopForm.dispatchEvent(new Event('submit'));
+    });
+    document.getElementById('clearStopButton').addEventListener('click', () => {
+        stopForm.reset(); document.getElementById('stopId').value = '';
+    });
+
+    function renderSelects() {
+        fillSelect('shipId', ships, 'ship_id', 'name', 'Выберите судно');
+        fillSelect('generalCargo', cargoes, 'cargo_id', 'name', 'Без груза', true);
+        fillSelect('chartererId', charterers, 'charterer_id', 'name', 'Без фрахтователя', true);
+        fillSelect('voyageTypeId', voyageTypes, 'voyage_type_id', 'type_name', 'Выберите тип рейса');
+
+        ['loadingPortId', 'departurePortId', 'arrivalPortId', 'stopPortId'].forEach(id => {
+            const sel = document.getElementById(id);
+            sel.innerHTML = '<option value="">' + (id === 'stopPortId' ? 'Выберите порт' : sel.options[0].text) + '</option>';
+            ports.forEach(p => { const o = document.createElement('option'); o.value = p.port_id; o.textContent = p.name; sel.appendChild(o); });
+        });
+    }
+
+    function fillSelect(id, items, valKey, textKey, defText, allowEmpty) {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '<option value="' + (allowEmpty ? '' : '') + '">' + defText + '</option>';
+        items.forEach(item => { const o = document.createElement('option'); o.value = item[valKey]; o.textContent = item[textKey]; sel.appendChild(o); });
+    }
+
+    function renderVoyages() {
+        voyageTable.innerHTML = '';
+        voyages.forEach(voyage => {
+            const row = voyageTable.insertRow();
+            row.insertCell(0).textContent = voyage.voyage_id;
+            row.insertCell(1).textContent = voyage.ship_name || getName(ships, 'ship_id', voyage.ship_id, 'name') || '—';
+            row.insertCell(2).textContent = voyage.voyage_type_name || '—';
+            row.insertCell(3).textContent = voyage.cargo_name || '—';
+            row.insertCell(4).textContent = voyage.charterer_name || '—';
+            row.insertCell(5).textContent = voyage.loading_port_name || '—';
+            row.insertCell(6).textContent = voyage.departure_port_name || '—';
+            row.insertCell(7).textContent = voyage.arrival_port_name || '—';
+            row.insertCell(8).textContent = formatDateTime(voyage.departure_time);
+            row.insertCell(9).textContent = formatDateTime(voyage.arrival_time);
+            const statusCell = row.insertCell(10);
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-' + getStatusColor(voyage.status);
+            badge.textContent = translateStatus(voyage.status);
+            statusCell.appendChild(badge);
+
+            const actionsCell = row.insertCell(11);
+            actionsCell.innerHTML = `
+                <button class="btn btn-sm btn-info me-1" onclick="showStops(${voyage.voyage_id})">Остановки</button>
+                <button class="btn btn-sm btn-warning me-1" onclick="editVoyageById(${voyage.voyage_id})">Редакт.</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteVoyageById(${voyage.voyage_id})">Удалить</button>
+            `;
+        });
+    }
+
+    window.showStops = function(voyageId) {
+        document.getElementById('selectedVoyageId').value = voyageId;
+        const voyage = voyages.find(v => v.voyage_id == voyageId);
+        document.getElementById('selectedVoyageName').textContent = voyage ? `Рейс ${voyageId} (${voyage.ship_name})` : `Рейс ${voyageId}`;
+        fetch('/api/routestops?voyage_id=' + voyageId)
+            .then(r => r.json())
+            .then(data => { renderStops(data); document.getElementById('stopsSection').style.display = 'block'; })
+            .catch(e => console.error(e));
+    };
+
+    window.editVoyageById = function(voyageId) {
+        const voyage = voyages.find(v => v.voyage_id == voyageId);
+        if (!voyage) return;
+        document.getElementById('voyageId').value = voyage.voyage_id;
+        document.getElementById('shipId').value = voyage.ship_id || '';
+        document.getElementById('voyageTypeId').value = voyage.voyage_type_id || '';
+        document.getElementById('generalCargo').value = voyage.general_cargo || '';
+        document.getElementById('chartererId').value = voyage.charterer_id || '';
+        document.getElementById('loadingPortId').value = voyage.loading_port_id || '';
+        document.getElementById('departurePortId').value = voyage.departure_port_id || '';
+        document.getElementById('arrivalPortId').value = voyage.arrival_port_id || '';
+        document.getElementById('departureTime').value = voyage.departure_time ? voyage.departure_time.slice(0, 16) : '';
+        document.getElementById('arrivalTime').value = voyage.arrival_time ? voyage.arrival_time.slice(0, 16) : '';
+        document.getElementById('voyageStatus').value = voyage.status || 'planned';
+    };
+
+    window.deleteVoyageById = function(voyageId) {
+        if (!confirm('Удалить рейс?')) return;
+        fetch('/api/voyage/' + voyageId, { method: 'DELETE' })
+            .then(r => r.json())
+            .then(data => { alert(data.message || data.error); refreshVoyages(); })
+            .catch(e => console.error(e));
+    };
+
+    function renderStops(stopsData) {
+        stopTable.innerHTML = '';
+        stopsData.forEach(stop => {
+            const row = stopTable.insertRow();
+            row.insertCell(0).textContent = stop.stop_id;
+            row.insertCell(1).textContent = stop.port_name || getName(ports, 'port_id', stop.port_id, 'name') || '—';
+            row.insertCell(2).textContent = formatDateTime(stop.planned_departure_time);
+            row.insertCell(3).textContent = formatDateTime(stop.planned_arrival_time);
+            row.insertCell(4).textContent = formatDateTime(stop.actual_departure_time);
+            row.insertCell(5).textContent = formatDateTime(stop.actual_arrival_time);
+            row.insertCell(6).textContent = stop.delay_reason || 'Нет';
+            row.insertCell(7).innerHTML = `
+                <button class="btn btn-sm btn-warning me-1" onclick="editStopById(${stop.stop_id})">Редакт.</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteStopById(${stop.stop_id})">Удалить</button>
+            `;
+        });
+    }
+
+    window.editStopById = function(stopId) {
+        fetch('/api/routestops?voyage_id=' + document.getElementById('selectedVoyageId').value)
+            .then(r => r.json())
+            .then(data => {
+                const stop = data.find(s => s.stop_id == stopId);
+                if (!stop) return;
+                document.getElementById('stopId').value = stop.stop_id;
+                document.getElementById('stopPortId').value = stop.port_id;
+                document.getElementById('plannedDepartureTime').value = stop.planned_departure_time ? stop.planned_departure_time.slice(0, 16) : '';
+                document.getElementById('plannedArrivalTime').value = stop.planned_arrival_time ? stop.planned_arrival_time.slice(0, 16) : '';
+                document.getElementById('actualDepartureTime').value = stop.actual_departure_time ? stop.actual_departure_time.slice(0, 16) : '';
+                document.getElementById('actualArrivalTime').value = stop.actual_arrival_time ? stop.actual_arrival_time.slice(0, 16) : '';
+                document.getElementById('delayReason').value = stop.delay_reason || '';
+            });
+    };
+
+    window.deleteStopById = function(stopId) {
+        if (!confirm('Удалить остановку?')) return;
+        fetch('/api/routestops/' + stopId, { method: 'DELETE' })
+            .then(r => r.json())
+            .then(data => { alert(data.message || data.error); window.showStops(document.getElementById('selectedVoyageId').value); })
+            .catch(e => console.error(e));
+    };
+
+    function addVoyage(voyage) {
+        fetch('/api/voyage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(voyage) })
+            .then(r => r.json()).then(data => { alert(data.message || data.error); refreshVoyages(); voyageForm.reset(); })
+            .catch(e => alert(e.message));
+    }
+    function updateVoyage(id, voyage) {
+        fetch('/api/voyage/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(voyage) })
+            .then(r => r.json()).then(data => { alert(data.message || data.error); refreshVoyages(); voyageForm.reset(); document.getElementById('voyageId').value = ''; })
+            .catch(e => alert(e.message));
+    }
+    function addStop(stop) {
+        fetch('/api/routestops', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stop) })
+            .then(r => r.json()).then(data => { alert(data.message || data.error); window.showStops(stop.voyage_id); stopForm.reset(); })
+            .catch(e => alert(e.message));
+    }
+    function updateStop(id, stop) {
+        fetch('/api/routestops/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stop) })
+            .then(r => r.json()).then(data => { alert(data.message || data.error); window.showStops(stop.voyage_id); stopForm.reset(); document.getElementById('stopId').value = ''; })
+            .catch(e => alert(e.message));
+    }
+    function refreshVoyages() {
+        fetch('/api/voyage').then(r => r.json()).then(data => { voyages = data; renderVoyages(); }).catch(e => console.error(e));
+    }
+
+    function getName(arr, key, val, nameKey) {
+        const item = arr.find(x => x[key] == val);
+        return item ? item[nameKey] : null;
+    }
+
+    function formatDateTime(dt) {
+        if (!dt) return '—';
+        return new Date(dt).toLocaleString('ru-RU');
+    }
+
+    function getStatusColor(status) {
+        const colors = { planned: 'primary', active: 'success', completed: 'secondary', cancelled: 'danger' };
+        return colors[status] || 'light';
+    }
+    function translateStatus(status) {
+        const t = { planned: 'Запланирован', active: 'Активен', completed: 'Завершён', cancelled: 'Отменён' };
+        return t[status] || status;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h1 class="display-5">Информационная система</h1>
+    <h2 class="display-6 text-muted">Управление грузовыми и пассажирскими перевозками судов</h2>
+    <p class="lead mt-3">Автоматизация процессов учёта и анализа логистических операций, связанных с морскими перевозками.</p>
+</div>
+
+{% if current_user.is_authenticated %}
+    <div class="row">
+        <!-- Администратор -->
+        {% if current_user.role == 'admin' %}
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 border-primary">
+                    <div class="card-header bg-primary text-white">Управление справочниками</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.ships_page') }}" class="list-group-item list-group-item-action">&#128674; Суда</a>
+                            <a href="{{ url_for('auth.crew_page') }}" class="list-group-item list-group-item-action">&#128101; Экипаж</a>
+                            <a href="{{ url_for('auth.ports_page') }}" class="list-group-item list-group-item-action">&#9875; Порты</a>
+                            <a href="{{ url_for('auth.charterers_page') }}" class="list-group-item list-group-item-action">&#128199; Фрахтователи</a>
+                            <a href="{{ url_for('auth.cargo_page') }}" class="list-group-item list-group-item-action">&#128230; Грузы</a>
+                            <a href="{{ url_for('auth.cargotypes_page') }}" class="list-group-item list-group-item-action">&#128451; Типы грузов</a>
+                            <a href="{{ url_for('auth.voyagetypes_page') }}" class="list-group-item list-group-item-action">&#128674; Типы рейсов</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 border-success">
+                    <div class="card-header bg-success text-white">Управление рейсами и заказами</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.voyage_page') }}" class="list-group-item list-group-item-action">&#128679; Рейсы</a>
+                            <a href="{{ url_for('auth.orders_page') }}" class="list-group-item list-group-item-action">&#128203; Заказы на перевозки</a>
+                            <a href="{{ url_for('auth.tickets_page') }}" class="list-group-item list-group-item-action">&#127915; Продажа билетов</a>
+                            <a href="{{ url_for('auth.mytickets_page') }}" class="list-group-item list-group-item-action">&#128221; Проданные билеты</a>
+                            <a href="{{ url_for('auth.transport_orders_page') }}" class="list-group-item list-group-item-action">&#128722; Транспортные заказы</a>
+                            <a href="{{ url_for('auth.mytransportorders_page') }}" class="list-group-item list-group-item-action">&#128203; Все транспортные заказы</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 border-info">
+                    <div class="card-header bg-info text-white">Отчёты и мониторинг</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.delayreport_page') }}" class="list-group-item list-group-item-action">&#9200; Сводка о задержках</a>
+                            <a href="{{ url_for('auth.coordinatesreport_page') }}" class="list-group-item list-group-item-action">&#127758; Координаты судов</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Обычный пользователь -->
+        {% if current_user.role == 'user' %}
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-success">
+                    <div class="card-header bg-success text-white">Пассажирам</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.tickets_page') }}" class="list-group-item list-group-item-action">&#127915; Купить билет на рейс</a>
+                            <a href="{{ url_for('auth.mytickets_page') }}" class="list-group-item list-group-item-action">&#128221; Мои билеты</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-info">
+                    <div class="card-header bg-info text-white">Информация</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.delayreport_page') }}" class="list-group-item list-group-item-action">&#9200; Сводка о задержках судов</a>
+                            <a href="{{ url_for('auth.coordinatesreport_page') }}" class="list-group-item list-group-item-action">&#127758; Координаты судов</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Заказчик -->
+        {% if current_user.role == 'customer' %}
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-warning">
+                    <div class="card-header bg-warning text-dark">Заказчику</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.transport_orders_page') }}" class="list-group-item list-group-item-action">&#128722; Заказать транспортную перевозку</a>
+                            <a href="{{ url_for('auth.mytransportorders_page') }}" class="list-group-item list-group-item-action">&#128203; Мои заказы</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-info">
+                    <div class="card-header bg-info text-white">Информация</div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="{{ url_for('auth.delayreport_page') }}" class="list-group-item list-group-item-action">&#9200; Сводка о задержках судов</a>
+                            <a href="{{ url_for('auth.coordinatesreport_page') }}" class="list-group-item list-group-item-action">&#127758; Координаты судов</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-4">
+        <div class="alert alert-light border">
+            <h5>О системе</h5>
+            <p>Данная информационная система предназначена для автоматизации процессов учёта и анализа логистических операций, связанных с морскими перевозками. Система поддерживает:</p>
+            <ul>
+                <li><strong>Управление судами</strong> — учёт грузовых и пассажирских судов, экипажа, портов базирования</li>
+                <li><strong>Управление рейсами</strong> — планирование грузовых, пассажирских и смешанных рейсов</li>
+                <li><strong>Логистика портов</strong> — порт базирования → порт погрузки → порт назначения → возврат</li>
+                <li><strong>Продажа билетов</strong> — покупка билетов на пассажирские рейсы</li>
+                <li><strong>Транспортные заказы</strong> — оформление заказов на грузовые перевозки</li>
+                <li><strong>Мониторинг</strong> — отслеживание задержек и координат судов в реальном времени</li>
+            </ul>
+        </div>
+    </div>
+{% else %}
+    <div class="text-center mt-5">
+        <p class="lead">Пожалуйста, <a href="{{ url_for('auth.login') }}">войдите</a> или <a href="{{ url_for('auth.register') }}">зарегистрируйтесь</a> для доступа к функциям системы.</p>
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5>&#128100; Пассажирам</h5>
+                        <p class="card-text">Покупайте билеты на пассажирские рейсы, отслеживайте маршруты и время в пути.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5>&#128200; Заказчикам</h5>
+                        <p class="card-text">Оформляйте заказы на грузовые перевозки, управляйте своими заявками.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5>&#9881; Администраторам</h5>
+                        <p class="card-text">Полный контроль над рейсами, судами, экипажем и аналитикой.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

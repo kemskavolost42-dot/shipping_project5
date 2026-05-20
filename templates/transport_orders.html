@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>&#128722; Заказ транспортной перевозки</h1>
+<p class="text-muted">Заполните форму ниже, чтобы оформить заказ на грузовую перевозку.</p>
+
+<!-- Форма заказа -->
+<div class="card mb-4 border-warning">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">Новый заказ на перевозку</h5>
+    </div>
+    <div class="card-body">
+        <form id="transportOrderForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="voyageSelect" class="form-label">Выберите рейс:</label>
+                    <select class="form-select" id="voyageSelect" required>
+                        <option value="">-- Выберите рейс --</option>
+                    </select>
+                    <div class="form-text" id="voyageInfo"></div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="cargoDescription" class="form-label">Описание груза:</label>
+                    <input type="text" class="form-control" id="cargoDescription" required placeholder="Например: Контейнеры с электроникой">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="cargoWeight" class="form-label">Вес груза (кг):</label>
+                    <input type="number" step="0.01" class="form-control" id="cargoWeight" required placeholder="1000">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="fromPort" class="form-label">Порт отправления:</label>
+                    <select class="form-select" id="fromPort" required>
+                        <option value="">-- Выберите порт --</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="toPort" class="form-label">Порт назначения:</label>
+                    <select class="form-select" id="toPort" required>
+                        <option value="">-- Выберите порт --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="totalPrice" class="form-label">Предполагаемая стоимость:</label>
+                    <input type="number" step="0.01" class="form-control" id="totalPrice" placeholder="50000.00">
+                </div>
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-warning btn-lg">&#128230; Оформить заказ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Информация о выбранном рейсе -->
+<div class="card mb-4" id="routeDetailsCard" style="display: none;">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">Информация о рейсе</h5>
+    </div>
+    <div class="card-body" id="routeDetails">
+        <!-- Заполняется JavaScript -->
+    </div>
+</div>
+
+<!-- Список доступных грузовых рейсов -->
+<h3>Доступные грузовые рейсы</h3>
+<table class="table table-striped table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>ID рейса</th>
+            <th>Судно</th>
+            <th>Грузоподъёмность</th>
+            <th>Порт отправления</th>
+            <th>Порт погрузки</th>
+            <th>Порт назначения</th>
+            <th>Отправление</th>
+            <th>Прибытие</th>
+            <th>Тип рейса</th>
+            <th>Статус</th>
+        </tr>
+    </thead>
+    <tbody id="voyageTable">
+        <!-- Заполняется JavaScript -->
+    </tbody>
+</table>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadVoyages();
+    loadPorts();
+
+    document.getElementById('transportOrderForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        createTransportOrder();
+    });
+
+    document.getElementById('voyageSelect').addEventListener('change', function() {
+        showVoyageDetails(this.value);
+    });
+});
+
+function loadVoyages() {
+    fetch('/api/cargo_voyages')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('voyageSelect');
+            const table = document.getElementById('voyageTable');
+            select.innerHTML = '<option value="">-- Выберите рейс --</option>';
+            table.innerHTML = '';
+
+            if (data.error) {
+                table.innerHTML = '<tr><td colspan="10" class="text-center text-danger">' + data.error + '</td></tr>';
+                return;
+            }
+
+            data.forEach(voyage => {
+                const option = document.createElement('option');
+                option.value = voyage.voyage_id;
+                option.textContent = `Рейс #${voyage.voyage_id}: ${voyage.departure_port_name || '—'} → ${voyage.arrival_port_name || '—'} (${voyage.ship_name || '—'})`;
+                select.appendChild(option);
+
+                const row = table.insertRow();
+                row.insertCell(0).textContent = voyage.voyage_id;
+                row.insertCell(1).textContent = voyage.ship_name || '—';
+                row.insertCell(2).textContent = voyage.cargo_capacity ? voyage.cargo_capacity + ' т' : '—';
+                row.insertCell(3).textContent = voyage.departure_port_name || '—';
+                row.insertCell(4).textContent = voyage.loading_port_name || '—';
+                row.insertCell(5).textContent = voyage.arrival_port_name || '—';
+                row.insertCell(6).textContent = formatDateTime(voyage.departure_time);
+                row.insertCell(7).textContent = formatDateTime(voyage.arrival_time);
+                row.insertCell(8).textContent = voyage.voyage_type_name || '—';
+                const statusCell = row.insertCell(9);
+                const statusBadge = document.createElement('span');
+                statusBadge.className = 'badge bg-' + getStatusColor(voyage.status);
+                statusBadge.textContent = translateStatus(voyage.status);
+                statusCell.appendChild(statusBadge);
+            });
+
+            if (data.length === 0) {
+                table.innerHTML = '<tr><td colspan="10" class="text-center">Нет доступных грузовых рейсов</td></tr>';
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка загрузки рейсов:', error);
+            document.getElementById('voyageTable').innerHTML =
+                '<tr><td colspan="10" class="text-center text-danger">Ошибка загрузки данных</td></tr>';
+        });
+}
+
+function loadPorts() {
+    fetch('/api/ports')
+        .then(response => response.json())
+        .then(data => {
+            const fromSelect = document.getElementById('fromPort');
+            const toSelect = document.getElementById('toPort');
+            fromSelect.innerHTML = '<option value="">-- Выберите порт --</option>';
+            toSelect.innerHTML = '<option value="">-- Выберите порт --</option>';
+
+            data.forEach(port => {
+                const option1 = document.createElement('option');
+                option1.value = port.port_id;
+                option1.textContent = port.name + (port.country ? ' (' + port.country + ')' : '');
+                fromSelect.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = port.port_id;
+                option2.textContent = port.name + (port.country ? ' (' + port.country + ')' : '');
+                toSelect.appendChild(option2);
+            });
+        })
+        .catch(error => console.error('Ошибка загрузки портов:', error));
+}
+
+function showVoyageDetails(voyageId) {
+    const card = document.getElementById('routeDetailsCard');
+    const details = document.getElementById('routeDetails');
+
+    if (!voyageId) {
+        card.style.display = 'none';
+        return;
+    }
+
+    fetch('/api/cargo_voyages')
+        .then(response => response.json())
+        .then(data => {
+            const voyage = data.find(v => v.voyage_id == voyageId);
+            if (!voyage) return;
+
+            card.style.display = 'block';
+            details.innerHTML = `
+                <div class="row">
+                    <div class="col-md-3"><strong>Судно:</strong> ${voyage.ship_name || '—'}</div>
+                    <div class="col-md-3"><strong>Грузоподъёмность:</strong> ${voyage.cargo_capacity ? voyage.cargo_capacity + ' т' : '—'}</div>
+                    <div class="col-md-3"><strong>Тип рейса:</strong> ${voyage.voyage_type_name || '—'}</div>
+                    <div class="col-md-3"><strong>Статус:</strong> <span class="badge bg-${getStatusColor(voyage.status)}">${translateStatus(voyage.status)}</span></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>Отправление:</strong><br>
+                        ${voyage.departure_port_name || '—'}<br>
+                        <small class="text-muted">${formatDateTime(voyage.departure_time)}</small>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <strong>Маршрут</strong><br>
+                        <span style="font-size: 1.5rem;">&#8594;</span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Прибытие:</strong><br>
+                        ${voyage.arrival_port_name || '—'}<br>
+                        <small class="text-muted">${formatDateTime(voyage.arrival_time)}</small>
+                    </div>
+                </div>
+            `;
+        });
+}
+
+function createTransportOrder() {
+    const voyageId = document.getElementById('voyageSelect').value;
+    const cargoDescription = document.getElementById('cargoDescription').value.trim();
+    const cargoWeight = document.getElementById('cargoWeight').value;
+    const fromPort = document.getElementById('fromPort').value;
+    const toPort = document.getElementById('toPort').value;
+    const totalPrice = document.getElementById('totalPrice').value;
+
+    if (!voyageId || !cargoDescription || !cargoWeight || !fromPort || !toPort) {
+        alert('Пожалуйста, заполните все обязательные поля');
+        return;
+    }
+
+    const orderData = {
+        voyage_id: parseInt(voyageId),
+        cargo_description: cargoDescription,
+        cargo_weight: parseFloat(cargoWeight),
+        from_port_id: parseInt(fromPort),
+        to_port_id: parseInt(toPort),
+        total_price: totalPrice ? parseFloat(totalPrice) : null
+    };
+
+    fetch('/api/transportorders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert('&#9989; ' + data.message);
+            document.getElementById('transportOrderForm').reset();
+            document.getElementById('routeDetailsCard').style.display = 'none';
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при создании заказа');
+    });
+}
+
+function formatDateTime(dt) {
+    if (!dt) return '—';
+    const d = new Date(dt);
+    return d.toLocaleString('ru-RU');
+}
+
+function getStatusColor(status) {
+    switch (status) {
+        case 'planned': return 'primary';
+        case 'active': return 'success';
+        case 'completed': return 'secondary';
+        case 'cancelled': return 'danger';
+        default: return 'light';
+    }
+}
+
+function translateStatus(status) {
+    switch (status) {
+        case 'planned': return 'Запланирован';
+        case 'active': return 'Активен';
+        case 'completed': return 'Завершён';
+        case 'cancelled': return 'Отменён';
+        default: return status;
+    }
+}
+</script>
+{% endblock %}

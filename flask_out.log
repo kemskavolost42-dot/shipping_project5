@@ -1,0 +1,114 @@
+ * Serving Flask app '__init__'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.182.49.125:5000
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 912-747-900
+127.0.0.1 - - [21/May/2026 01:48:53] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:48:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/ships HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "PUT /api/ships/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/cargo HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/crew HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "PUT /api/ports/9 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/routestops HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "PUT /api/routestops/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/orders HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "PUT /api/orders/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "DELETE /api/orders/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/shipcategories HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/cargotypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:54] "POST /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/routestops/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/voyage/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/crew/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/cargo/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/charterers/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/ships/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "DELETE /api/ports/9 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "[32mPOST /register HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:48:55] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "POST /api/ships HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "POST /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "GET /api/passenger_voyages HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:55] "[31m[1mPOST /api/tickets HTTP/1.1[0m" 400 -
+127.0.0.1 - - [21/May/2026 01:48:55] "GET /api/tickets HTTP/1.1" 200 -
+Error in delete_ticket: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+127.0.0.1 - - [21/May/2026 01:48:55] "[35m[1mDELETE /api/tickets/1 HTTP/1.1[0m" 500 -
+127.0.0.1 - - [21/May/2026 01:48:56] "[32mPOST /register HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:48:56] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "POST /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "GET /api/cargo_voyages HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "POST /api/transportorders HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "GET /api/transportorders HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "DELETE /api/transportorders/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "GET /api/delayreport HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:48:56] "GET /api/coordinatesreport HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:05] "[32mPOST /register HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:49:05] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:05] "[31m[1mPOST /api/tickets HTTP/1.1[0m" 400 -
+127.0.0.1 - - [21/May/2026 01:49:05] "GET /api/passenger_voyages HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:14] "[32mPOST /register HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:49:14] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:14] "POST /api/tickets HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:14] "GET /api/tickets HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:14] "DELETE /api/tickets/1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:19] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:19] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+127.0.0.1 - - [21/May/2026 01:49:41] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:49:41] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/ships_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/cargo_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:49:52] "GET /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:50:02] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:07] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:51:07] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:07] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:18] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [21/May/2026 01:51:18] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:18] "POST /api/routestops HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:18] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:22] "GET /voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:22] "GET /api/ships_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:23] "GET /api/cargo_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:23] "GET /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:23] "GET /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:23] "GET /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:23] "GET /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:33] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/ships_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/cargo_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:43] "GET /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:51:56] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/ships_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/cargo_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:13] "GET /api/voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:52:52] "GET /api/routestops?voyage_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:03] "GET /voyage HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:03] "GET /api/ships_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:04] "GET /api/cargo_simple HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:04] "GET /api/charterers HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:04] "GET /api/ports HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:04] "GET /api/voyagetypes HTTP/1.1" 200 -
+127.0.0.1 - - [21/May/2026 01:53:04] "GET /api/voyage HTTP/1.1" 200 -

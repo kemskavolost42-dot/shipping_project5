@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Управление судами</h1>
+
+<form id="shipForm" class="bg-light p-4 rounded mb-4">
+    <input type="hidden" id="shipId">
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="shipName" class="form-label">Название судна:</label>
+            <input type="text" class="form-control" id="shipName" required placeholder="Название судна">
+        </div>
+        <div class="col-md-3 mb-3">
+            <label for="cargoCapacity" class="form-label">Грузоподъёмность (т):</label>
+            <input type="number" class="form-control" id="cargoCapacity" required placeholder="Например: 5000">
+        </div>
+        <div class="col-md-3 mb-3">
+            <label for="passengerCapacity" class="form-label">Вместимость пассажиров:</label>
+            <input type="number" class="form-control" id="passengerCapacity" placeholder="0" value="0">
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="homePort" class="form-label">Порт базирования:</label>
+            <select class="form-select" id="homePort" required>
+                <option value="">Выберите порт</option>
+            </select>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="categoryId" class="form-label">Категория:</label>
+            <select class="form-select" id="categoryId">
+                <option value="">Выберите категорию</option>
+            </select>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="repairDate" class="form-label">Дата ремонта:</label>
+            <input type="date" class="form-control" id="repairDate">
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="purpose" class="form-label">Назначение:</label>
+            <input type="text" class="form-control" id="purpose" placeholder="Например: Грузовое / Пассажирское">
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="coordinates" class="form-label">Координаты:</label>
+            <input type="text" class="form-control" id="coordinates" placeholder="Например: 55.7558, 37.6173">
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Добавить судно</button>
+    <button type="button" id="updateShipButton" class="btn btn-secondary">Обновить судно</button>
+    <button type="button" id="clearShipButton" class="btn btn-light">Очистить</button>
+</form>
+
+<table id="shipTable" class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Грузоподъёмность</th>
+            <th>Пассажировместимость</th>
+            <th>Порт базирования</th>
+            <th>Назначение</th>
+            <th>Координаты</th>
+            <th>Дата ремонта</th>
+            <th>Категория</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const shipForm = document.getElementById('shipForm');
+    const shipTable = document.getElementById('shipTable').getElementsByTagName('tbody')[0];
+    const updateShipButton = document.getElementById('updateShipButton');
+    const clearShipButton = document.getElementById('clearShipButton');
+
+    let ships = [];
+    let ports = [];
+    let categories = [];
+
+    fetchShips();
+    fetchPorts();
+    fetchShipCategories();
+
+    shipForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const shipId = document.getElementById('shipId').value;
+        const shipData = {
+            name: document.getElementById('shipName').value,
+            cargo_capacity: parseInt(document.getElementById('cargoCapacity').value),
+            passenger_capacity: parseInt(document.getElementById('passengerCapacity').value || 0),
+            home_port: parseInt(document.getElementById('homePort').value),
+            purpose: document.getElementById('purpose').value,
+            coordinates: document.getElementById('coordinates').value,
+            repair_date: document.getElementById('repairDate').value || null,
+            category_id: document.getElementById('categoryId').value || null
+        };
+
+        if (shipId) {
+            updateShip(shipId, shipData);
+        } else {
+            addShip(shipData);
+        }
+    });
+
+    updateShipButton.addEventListener('click', function() {
+        const shipId = document.getElementById('shipId').value;
+        if (!shipId) { alert('Пожалуйста, выберите судно для обновления'); return; }
+        shipForm.dispatchEvent(new Event('submit'));
+    });
+
+    clearShipButton.addEventListener('click', function() {
+        shipForm.reset();
+        document.getElementById('shipId').value = '';
+    });
+
+    function fetchShips() {
+        fetch('/api/ships')
+            .then(response => response.json())
+            .then(data => {
+                ships = data;
+                renderTable();
+            })
+            .catch(error => console.error('Ошибка:', error));
+    }
+
+    function renderTable() {
+        shipTable.innerHTML = '';
+        ships.forEach(ship => {
+            const row = shipTable.insertRow();
+            row.insertCell(0).textContent = ship.ship_id;
+            row.insertCell(1).textContent = ship.name;
+            row.insertCell(2).textContent = ship.cargo_capacity || '—';
+            row.insertCell(3).textContent = ship.passenger_capacity || '0';
+            row.insertCell(4).textContent = ship.home_port_name || '—';
+            row.insertCell(5).textContent = ship.purpose || '—';
+            row.insertCell(6).textContent = ship.coordinates || '—';
+            row.insertCell(7).textContent = ship.repair_date || '—';
+            row.insertCell(8).textContent = ship.category_name || '—';
+
+            const actionsCell = row.insertCell(9);
+            const editButton = document.createElement('button');
+            editButton.textContent = 'Редактировать';
+            editButton.className = 'btn btn-sm btn-warning me-2';
+            editButton.onclick = () => editShip(ship);
+            actionsCell.appendChild(editButton);
+
+            const deleteButton = document.createElement('button');
+            deleteButton.textContent = 'Удалить';
+            deleteButton.className = 'btn btn-sm btn-danger';
+            deleteButton.onclick = () => confirmDeleteShip(ship.ship_id);
+            actionsCell.appendChild(deleteButton);
+        });
+    }
+
+    function fetchPorts() {
+        fetch('/api/ports')
+            .then(response => response.json())
+            .then(data => {
+                ports = data;
+                const portSelect = document.getElementById('homePort');
+                portSelect.innerHTML = '<option value="">Выберите порт</option>';
+                data.forEach(port => {
+                    const option = document.createElement('option');
+                    option.value = port.port_id;
+                    option.textContent = port.name;
+                    portSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Ошибка:', error));
+    }
+
+    function fetchShipCategories() {
+        fetch('/api/shipcategories')
+            .then(response => response.json())
+            .then(data => {
+                categories = data;
+                const categorySelect = document.getElementById('categoryId');
+                categorySelect.innerHTML = '<option value="">Выберите категорию</option>';
+                data.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.category_id;
+                    option.textContent = cat.name;
+                    categorySelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Ошибка:', error));
+    }
+
+    function addShip(ship) {
+        fetch('/api/ships', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ship)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message || data.error);
+            fetchShips();
+            shipForm.reset();
+        })
+        .catch(error => alert('Ошибка при добавлении судна: ' + error.message));
+    }
+
+    function updateShip(shipId, ship) {
+        fetch('/api/ships/' + shipId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ship)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message || data.error);
+            fetchShips();
+            shipForm.reset();
+            document.getElementById('shipId').value = '';
+        })
+        .catch(error => alert('Ошибка при обновлении судна: ' + error.message));
+    }
+
+    function editShip(ship) {
+        document.getElementById('shipId').value = ship.ship_id;
+        document.getElementById('shipName').value = ship.name;
+        document.getElementById('cargoCapacity').value = ship.cargo_capacity;
+        document.getElementById('passengerCapacity').value = ship.passenger_capacity || 0;
+        document.getElementById('homePort').value = ship.home_port;
+        document.getElementById('purpose').value = ship.purpose || '';
+        document.getElementById('coordinates').value = ship.coordinates || '';
+        document.getElementById('repairDate').value = ship.repair_date || '';
+        document.getElementById('categoryId').value = ship.category_id || '';
+    }
+
+    function confirmDeleteShip(shipId) {
+        if (confirm('Вы уверены, что хотите удалить это судно?')) {
+            fetch('/api/ships/' + shipId, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) alert('Ошибка: ' + data.error);
+                    else { alert(data.message); fetchShips(); }
+                })
+                .catch(error => console.error('Ошибка:', error));
+        }
+    }
+});
+</script>
+{% endblock %}

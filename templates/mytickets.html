@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>&#128221; Мои билеты</h1>
+<p class="text-muted">Здесь отображаются все купленные вами билеты на пассажирские рейсы.</p>
+
+<div id="ticketsContainer">
+    <!-- Заполняется JavaScript -->
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadMyTickets();
+});
+
+function loadMyTickets() {
+    fetch('/api/tickets')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('ticketsContainer');
+
+            if (data.error) {
+                container.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info">
+                        <h5>У вас пока нет купленных билетов</h5>
+                        <p>Вы можете купить билет на пассажирский рейс в разделе <a href="{{ url_for('auth.tickets_page') }}">"Купить билет"</a>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="row">';
+            data.forEach(ticket => {
+                const statusColor = getStatusColor(ticket.status);
+                const statusText = translateStatus(ticket.status);
+
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-${statusColor} h-100">
+                            <div class="card-header bg-${statusColor} text-white d-flex justify-content-between align-items-center">
+                                <span><strong>Билет #${ticket.ticket_id}</strong></span>
+                                <span class="badge bg-light text-dark">${statusText}</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-2">
+                                    <div class="col-6"><strong>Рейс:</strong> #${ticket.voyage_id}</div>
+                                    <div class="col-6"><strong>Судно:</strong> ${ticket.ship_name || '—'}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-6"><strong>Пассажир:</strong> ${ticket.passenger_name}</div>
+                                    <div class="col-6"><strong>Место:</strong> ${ticket.seat_number || 'Не указано'}</div>
+                                </div>
+                                <hr>
+                                <div class="row mb-2">
+                                    <div class="col-12"><strong>Маршрут:</strong></div>
+                                </div>
+                                <div class="row mb-2 text-center">
+                                    <div class="col-5">
+                                        <small class="text-muted">Отправление</small><br>
+                                        <strong>${ticket.departure_port_name || '—'}</strong><br>
+                                        <small>${formatDateTime(ticket.departure_time)}</small>
+                                    </div>
+                                    <div class="col-2 align-self-center">
+                                        <span style="font-size: 1.5rem;">&#8594;</span>
+                                    </div>
+                                    <div class="col-5">
+                                        <small class="text-muted">Прибытие</small><br>
+                                        <strong>${ticket.arrival_port_name || '—'}</strong><br>
+                                        <small>${formatDateTime(ticket.arrival_time)}</small>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-6"><strong>Стоимость:</strong> ${ticket.ticket_price.toFixed(2)} руб.</div>
+                                    <div class="col-6"><strong>Куплен:</strong> ${formatDateTime(ticket.purchase_date)}</div>
+                                </div>
+                            </div>
+                            ${ticket.status === 'active' ? `
+                            <div class="card-footer">
+                                <button class="btn btn-sm btn-danger" onclick="cancelTicket(${ticket.ticket_id})">&#10060; Отменить билет</button>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        })
+        .catch(error => {
+            console.error('Ошибка загрузки билетов:', error);
+            document.getElementById('ticketsContainer').innerHTML =
+                '<div class="alert alert-danger">Ошибка загрузки данных</div>';
+        });
+}
+
+function cancelTicket(ticketId) {
+    if (!confirm('Вы уверены, что хотите отменить этот билет?')) return;
+
+    fetch('/api/tickets/' + ticketId, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert('Ошибка: ' + data.error);
+        } else {
+            alert(data.message);
+            loadMyTickets();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при отмене билета');
+    });
+}
+
+function formatDateTime(dt) {
+    if (!dt) return '—';
+    const d = new Date(dt);
+    return d.toLocaleString('ru-RU');
+}
+
+function getStatusColor(status) {
+    switch (status) {
+        case 'active': return 'success';
+        case 'used': return 'secondary';
+        case 'cancelled': return 'danger';
+        case 'refunded': return 'warning';
+        default: return 'light';
+    }
+}
+
+function translateStatus(status) {
+    switch (status) {
+        case 'active': return 'Активен';
+        case 'used': return 'Использован';
+        case 'cancelled': return 'Отменён';
+        case 'refunded': return 'Возвращён';
+        default: return status;
+    }
+}
+</script>
+{% endblock %}

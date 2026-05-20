@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Управление заказами</h1>
+
+    <form id="orderForm" class="bg-light p-4 rounded mb-4">
+        <input type="hidden" id="orderId">
+        <div class="mb-3">
+            <label for="chartererId" class="form-label">Фрахтователь:</label>
+            <select class="form-select" id="chartererId" required>
+                <option value="">Выберите фрахтователя</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="cargoId" class="form-label">Груз:</label>
+            <select class="form-select" id="cargoId" required>
+                <option value="">Выберите груз</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="voyageId" class="form-label">Рейс:</label>
+            <select class="form-select" id="voyageId" required>
+                <option value="">Выберите рейс</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="totalPrice" class="form-label">Общая стоимость:</label>
+            <input type="number" step="0.01" class="form-control" id="totalPrice" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить заказ</button>
+        <button type="button" id="updateOrderButton" class="btn btn-secondary">Обновить заказ</button>
+        <button type="button" id="clearOrderButton" class="btn btn-light">Очистить</button>
+    </form>
+
+    <table id="orderTable" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Фрахтователь</th>
+                <th>Груз</th>
+                <th>Рейс</th>
+                <th>Общая стоимость</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные о заказах будут вставлены сюда с помощью JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const orderForm = document.getElementById('orderForm');
+            const orderTable = document.getElementById('orderTable').getElementsByTagName('tbody')[0];
+            const updateOrderButton = document.getElementById('updateOrderButton');
+            const clearOrderButton = document.getElementById('clearOrderButton');
+
+            let orders = [];
+            let charterers = [];
+            let cargoes = [];
+            let voyages = [];
+
+            // Получение и отображение заказов
+            fetchOrders();
+
+            // Получение списка фрахтователей и заполнение выпадающего списка
+            fetchCharterers();
+
+            // Получение списка грузов и заполнение выпадающего списка
+            fetchCargoes();
+
+            // Получение списка рейсов и заполнение выпадающего списка
+            fetchVoyages();
+
+            // Добавление заказа
+            orderForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const orderId = document.getElementById('orderId').value;
+                const chartererId = document.getElementById('chartererId').value;
+                const cargoId = document.getElementById('cargoId').value;
+                const voyageId = document.getElementById('voyageId').value;
+                const totalPrice = document.getElementById('totalPrice').value;
+
+                const orderData = {
+                    charterer_id: chartererId,
+                    cargo_id: cargoId,
+                    voyage_id: voyageId,
+                    total_price: totalPrice
+                };
+
+                if (orderId) {
+                    updateOrder(orderId, orderData);
+                } else {
+                    addOrder(orderData);
+                }
+            });
+
+            // Обновление заказа
+            updateOrderButton.addEventListener('click', function() {
+                const orderId = document.getElementById('orderId').value;
+                if (!orderId) {
+                    alert('Пожалуйста, выберите заказ для обновления');
+                    return;
+                }
+                orderForm.dispatchEvent(new Event('submit'));
+            });
+
+            // Очистка формы заказа
+            clearOrderButton.addEventListener('click', function() {
+                orderForm.reset();
+                document.getElementById('orderId').value = '';
+            });
+
+            function fetchOrders() {
+                fetch('/api/orders')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        orders = data;
+                        orderTable.innerHTML = '';
+                        data.forEach(order => {
+                            const row = orderTable.insertRow();
+                            row.insertCell(0).textContent = order.order_id;
+                            row.insertCell(1).textContent = order.charterer_name;
+                            row.insertCell(2).textContent = order.cargo_name;
+                            row.insertCell(3).textContent = order.voyage_id;
+                            row.insertCell(4).textContent = order.total_price;
+
+                            const actionsCell = row.insertCell(5);
+                            const editButton = document.createElement('button');
+                            editButton.textContent = 'Редактировать';
+                            editButton.className = 'btn btn-sm btn-warning me-2';
+                            editButton.onclick = () => editOrder(order);
+                            actionsCell.appendChild(editButton);
+
+                            const deleteButton = document.createElement('button');
+                            deleteButton.textContent = 'Удалить';
+                            deleteButton.className = 'btn btn-sm btn-danger';
+                            deleteButton.onclick = () => confirmDeleteOrder(order.order_id);
+                            actionsCell.appendChild(deleteButton);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function fetchCharterers() {
+                fetch('/api/charterers')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        charterers = data;
+                        const chartererSelect = document.getElementById('chartererId');
+                        chartererSelect.innerHTML = '<option value="">Выберите фрахтователя</option>';
+                        data.forEach(charterer => {
+                            const option = document.createElement('option');
+                            option.value = charterer.charterer_id;
+                            option.textContent = charterer.name;
+                            chartererSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function fetchCargoes() {
+                fetch('/api/cargo')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        cargoes = data;
+                        const cargoSelect = document.getElementById('cargoId');
+                        cargoSelect.innerHTML = '<option value="">Выберите груз</option>';
+                        data.forEach(cargo => {
+                            const option = document.createElement('option');
+                            option.value = cargo.cargo_id;
+                            option.textContent = cargo.name;
+                            cargoSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function fetchVoyages() {
+                fetch('/api/voyage')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        voyages = data;
+                        const voyageSelect = document.getElementById('voyageId');
+                        voyageSelect.innerHTML = '<option value="">Выберите рейс</option>';
+                        data.forEach(voyage => {
+                            const option = document.createElement('option');
+                            option.value = voyage.voyage_id;
+                            option.textContent = `Рейс ${voyage.voyage_id}`;
+                            voyageSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => console.error('Ошибка:', error));
+            }
+
+            function addOrder(order) {
+                fetch('/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(order),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchOrders();
+                    orderForm.reset();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при добавлении заказа: ' + error.message);
+                });
+            }
+
+            function updateOrder(orderId, order) {
+                fetch(`/api/orders/${orderId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(order),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchOrders();
+                    orderForm.reset();
+                    document.getElementById('orderId').value = '';
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при обновлении заказа: ' + error.message);
+                });
+            }
+
+            function editOrder(order) {
+                document.getElementById('orderId').value = order.order_id;
+                document.getElementById('chartererId').value = order.charterer_id;
+                document.getElementById('cargoId').value = order.cargo_id;
+                document.getElementById('voyageId').value = order.voyage_id;
+                document.getElementById('totalPrice').value = order.total_price;
+            }
+
+            function confirmDeleteOrder(orderId) {
+                if (confirm('Вы уверены, что хотите удалить этот заказ?')) {
+                    deleteOrder(orderId);
+                }
+            }
+
+            function deleteOrder(orderId) {
+                fetch(`/api/orders/${orderId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => { throw new Error(err.error); });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Успешно:', data);
+                    fetchOrders();
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    alert('Ошибка при удалении заказа: ' + error.message);
+                });
+            }
+        });
+    </script>
+{% endblock %}
