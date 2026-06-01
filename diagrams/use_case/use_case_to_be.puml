@@ -1,0 +1,99 @@
+@startuml
+!theme plain
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+skinparam usecase {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2980B9
+}
+
+skinparam package {
+    BackgroundColor #F8F9FA
+    BorderColor #7F8C8D
+}
+
+skinparam actorStyle stick
+actor "Администратор" as Admin
+actor "Пассажир" as Passenger
+actor "Заказчик" as Customer
+
+' Акторы с использованием спрайтов
+actor "<$person>\nАдминистратор" as Admin
+actor "<$person>\nПассажир" as Passenger
+actor "<$person>\nЗаказчик" as Customer
+
+rectangle "ИС Управления перевозками судов" {
+    
+    package "Управление справочниками" {
+        usecase "Управление судами" as UC_CRUD_Ships
+        usecase "Управление портами" as UC_CRUD_Ports
+        usecase "Назначение экипажа" as UC_CRUD_Crew
+        usecase "Классификация категорий судов" as UC_CRUD_Categories
+        usecase "Обработка типов грузов" as UC_CRUD_CargoTypes
+        usecase "Обработка типов рейсов" as UC_CRUD_VoyageTypes
+    }
+    
+    package "Управление рейсами" {
+        usecase "Планирование маршрутов рейсов" as UC_Manage_Voyages
+        usecase "Планирование остановок" as UC_Manage_Stops
+    }
+    
+    package "Отчетность и мониторинг" {
+        usecase "Просмотр задержек" as UC_View_Delays
+        usecase "Просмотр координат" as UC_View_Coords
+        usecase "Просмотр логов" as UC_View_Logs
+    }
+    
+    package "Заказы и билеты" {
+        usecase "Управление заказами" as UC_Manage_All_Orders
+        usecase "Покупка билетов" as UC_Buy_Tickets
+        usecase "Просмотр билетов" as UC_My_Tickets
+        usecase "Создание транспортных\nзаказов" as UC_Create_Orders
+        usecase "Просмотр заказов" as UC_My_Orders
+    }
+    
+    package "Авторизация" {
+        usecase "Вход в систему" as UC_Login
+        usecase "Регистрация" as UC_Register
+    }
+}
+
+' Администратор (линии без стрелок)
+Admin -- UC_CRUD_Ships
+Admin -- UC_CRUD_Ports
+Admin -- UC_CRUD_Crew
+Admin -- UC_CRUD_Categories
+Admin -- UC_CRUD_CargoTypes
+Admin -- UC_CRUD_VoyageTypes
+Admin -- UC_Manage_Voyages
+Admin -- UC_Manage_Stops
+Admin -- UC_View_Delays
+Admin -- UC_View_Coords
+Admin -- UC_View_Logs
+Admin -- UC_Manage_All_Orders
+
+' Пассажир
+Passenger -- UC_Login
+Passenger -- UC_Register
+Passenger -- UC_Buy_Tickets
+Passenger -- UC_My_Tickets
+Passenger -- UC_View_Delays
+Passenger -- UC_View_Coords
+
+' Заказчик
+Customer -- UC_Login
+Customer -- UC_Register
+Customer -- UC_Create_Orders
+Customer -- UC_My_Orders
+Customer -- UC_View_Delays
+Customer -- UC_View_Coords
+
+' Общие связи
+Admin -- UC_Login
+Admin -- UC_Register
+
+@enduml

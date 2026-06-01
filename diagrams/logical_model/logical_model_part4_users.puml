@@ -1,0 +1,24 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Логический уровень модели данных — Часть 4: Пользователи
+
+package "Пользователи" {
+    class "Пользователь" as User {
+        +Идентификатор: PK
+        +Имя пользователя (логин)
+        +Хэш пароля
+        +Роль (администратор/пассажир/заказчик)
+        +set_password(пароль)
+        +check_password(пароль): Boolean
+    }
+}
+
+@enduml

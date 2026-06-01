@@ -1,0 +1,78 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Логический уровень модели данных — Часть 5: Отчёты и логи
+
+package "Отчёты и мониторинг" {
+    class "Координаты судна" as ShipCoordinates {
+        +Идентификатор записи
+        +Широта
+        +Долгота
+        +Дата фиксации
+        +Судно: FK → Судно
+    }
+    
+    class "Отчёт о задержке" as DelayReport {
+        +Идентификатор: PK
+        +Причина задержки
+        +Длительность
+        +Дата фиксации
+        +Тип изменения
+        +Судно: FK → Судно
+        +Порт: FK → Порты
+        +Остановка: FK → Остановки маршрута
+    }
+}
+
+package "Логи изменений" {
+    class "Лог изменений судов" as ShipChangeLog {
+        +Идентификатор: PK
+        +Идентификатор записи
+        +Дата операции
+        +Тип операции (INSERT/UPDATE/DELETE)
+        +Пользователь
+    }
+    
+    class "Лог изменений рейсов" as VoyageChangeLog {
+        +Идентификатор: PK
+        +Идентификатор записи
+        +Дата операции
+        +Тип операции (INSERT/UPDATE/DELETE)
+        +Пользователь
+    }
+}
+
+package "Внешние сущности" {
+    class "Судно" as Ship << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Порты" as Ports << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Остановки маршрута" as RouteStops << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Рейс" as Voyage << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+}
+
+' Связи
+Ship "1" --> "0..*" ShipCoordinates : судно
+Ship "1" --> "0..*" DelayReport : судно
+Ship "1" --> "0..*" ShipChangeLog : логирование
+Ports "1" --> "0..*" DelayReport : порт
+RouteStops "0..1" --> "0..*" DelayReport : остановка
+Voyage "1" --> "0..*" VoyageChangeLog : логирование
+
+@enduml

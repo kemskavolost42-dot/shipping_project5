@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Физический уровень модели данных — Часть 4: Пользователи
+
+package "Пользователи" {
+    class "users" as User {
+        +user_id: INTEGER PK, Auto
+        +username: VARCHAR(255) UNIQUE NOT NULL
+        +password: VARCHAR(255) NOT NULL
+        +role: VARCHAR(20) DEFAULT 'user'
+    }
+}
+
+@enduml

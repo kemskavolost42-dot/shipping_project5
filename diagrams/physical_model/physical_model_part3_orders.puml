@@ -1,0 +1,82 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Физический уровень модели данных — Часть 3: Заказы и билеты
+
+package "Заказы и билеты" {
+    class "orders" as Orders {
+        +order_id: INTEGER PK, Auto
+        +order_date: DATETIME DEFAULT CURRENT_TIMESTAMP
+        +total_price: NUMERIC(10,2)
+        +status: VARCHAR(50) DEFAULT 'pending'
+        +charterer_id: INTEGER FK → charterers
+        +cargo_id: INTEGER FK → cargo
+        +voyage_id: INTEGER FK → voyages
+    }
+    
+    class "tickets" as Tickets {
+        +ticket_id: INTEGER PK, Auto
+        +user_id: INTEGER FK → users
+        +voyage_id: INTEGER FK → voyages
+        +passenger_name: VARCHAR(255) NOT NULL
+        +seat_number: VARCHAR(50)
+        +ticket_price: NUMERIC(10,2) NOT NULL
+        +purchase_date: DATETIME
+        +status: VARCHAR(50) DEFAULT 'booked'
+    }
+    
+    class "transport_orders" as TransportOrders {
+        +transport_order_id: INTEGER PK, Auto
+        +user_id: INTEGER FK → users
+        +voyage_id: INTEGER FK → voyages
+        +cargo_description: TEXT
+        +cargo_weight: NUMERIC(10,2)
+        +from_port_id: INTEGER FK → ports
+        +to_port_id: INTEGER FK → ports
+        +order_date: DATETIME
+        +total_price: NUMERIC(10,2)
+        +status: VARCHAR(50) DEFAULT 'pending'
+    }
+}
+
+package "Внешние таблицы" {
+    class "users" as User << (S,#E8F4FD) >> {
+        +user_id: INTEGER PK
+    }
+    
+    class "voyages" as Voyage << (S,#E8F4FD) >> {
+        +voyage_id: INTEGER PK
+    }
+    
+    class "ports" as Ports << (S,#E8F4FD) >> {
+        +port_id: INTEGER PK
+    }
+    
+    class "charterers" as Charterers << (S,#E8F4FD) >> {
+        +charterer_id: INTEGER PK
+    }
+    
+    class "cargo" as Cargo << (S,#E8F4FD) >> {
+        +cargo_id: INTEGER PK
+    }
+}
+
+' Связи
+User "1" --> "0..*" Tickets : user_id
+User "1" --> "0..*" TransportOrders : user_id
+Voyage "1" --> "0..*" Tickets : voyage_id
+Voyage "1" --> "0..*" TransportOrders : voyage_id
+Voyage "1" --> "0..*" Orders : voyage_id
+Charterers "1" --> "0..*" Orders : charterer_id
+Cargo "1" --> "0..*" Orders : cargo_id
+Ports "1" --> "0..*" TransportOrders : from_port_id
+Ports "1" --> "0..*" TransportOrders : to_port_id
+
+@enduml

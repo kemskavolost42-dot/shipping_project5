@@ -1,0 +1,105 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+}
+
+package "Внешние справочники" {
+    class Ports << (S,#E8F4FD) >> {
+        +port_id: Integer <<PK>>
+    }
+    
+    class ShipCategory << (S,#E8F4FD) >> {
+        +category_id: Integer <<PK>>
+    }
+    
+    class Charterers << (S,#E8F4FD) >> {
+        +charterer_id: Integer <<PK>>
+    }
+    
+    class VoyageType << (S,#E8F4FD) >> {
+        +voyage_type_id: Integer <<PK>>
+    }
+    
+    class CargoType << (S,#E8F4FD) >> {
+        +type_id: Integer <<PK>>
+    }
+}
+
+package "Основные сущности" {
+    class Ship {
+        +ship_id: Integer <<PK>>
+        +name: String
+        +cargo_capacity: Integer
+        +passenger_capacity: Integer
+        +home_port: Integer <<FK>>
+        +purpose: String
+        +coordinates: String
+        +repair_date: Date
+        +category_id: Integer <<FK>>
+    }
+    
+    class Crew {
+        +crew_id: Integer <<PK>>
+        +first_name: String
+        +last_name: String
+        +position: String
+        +ship_id: Integer <<FK>>
+    }
+    
+    class Voyage {
+        +voyage_id: Integer <<PK>>
+        +ship_id: Integer <<FK>>
+        +general_cargo: Integer <<FK>>
+        +charterer_id: Integer <<FK>>
+        +departure_port_id: Integer <<FK>>
+        +loading_port_id: Integer <<FK>>
+        +arrival_port_id: Integer <<FK>>
+        +voyage_type_id: Integer <<FK>>
+        +departure_time: DateTime
+        +arrival_time: DateTime
+        +status: String
+    }
+    
+    class RouteStops {
+        +stop_id: Integer <<PK>>
+        +voyage_id: Integer <<FK>>
+        +port_id: Integer <<FK>>
+        +planned_departure_time: DateTime
+        +actual_departure_time: DateTime
+        +planned_arrival_time: DateTime
+        +actual_arrival_time: DateTime
+        +delay_reason: String
+        +stop_order: Integer
+    }
+    
+    class Cargo {
+        +cargo_id: Integer <<PK>>
+        +name: String
+        +weight: Numeric
+        +type_id: Integer <<FK>>
+        +description: String
+        +price: Numeric
+    }
+}
+
+' Связи с внешними справочниками
+Ports "1" --> "0..*" Ship : home_port
+ShipCategory "1" --> "0..*" Ship : category
+Charterers "0..1" --> "0..*" Voyage : charterer
+VoyageType "1" --> "0..*" Voyage : voyage_type
+CargoType "1" --> "0..*" Cargo : cargo_type
+Ports "1" --> "0..*" Voyage : departure_port
+Ports "1" --> "0..*" Voyage : loading_port
+Ports "1" --> "0..*" Voyage : arrival_port
+
+' Связи между основными сущностями
+Ship "1" --> "0..*" Crew : экипаж
+Ship "1" --> "0..*" Voyage : судно
+Cargo "0..1" --> "0..*" Voyage : груз
+Voyage "1" --> "0..*" RouteStops : остановки
+
+@enduml

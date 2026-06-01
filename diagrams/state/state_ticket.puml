@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam state {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+[*] --> Booked : Бронирование места
+
+state Booked : Место забронировано\nи блокируется на 24 часа
+
+note right of Booked
+    При бронировании место блокируется 
+    в таблице tickets на 24 часа
+end note
+
+Booked --> Paid : Оплата билета
+Booked --> Cancelled : Отмена брони\n(таймаут 24 часа)
+
+state Paid : Билет оплачен,\nместо подтверждено
+
+Paid --> Used : Рейс начался\n(посадка)
+Paid --> Cancelled : Возврат билета\n(до начала рейса)
+
+state Used : Пассажир на борту,\nрейс выполняется
+state Cancelled : Билет отменён/возвращён
+
+Used --> [*]
+Cancelled --> [*]
+
+@enduml

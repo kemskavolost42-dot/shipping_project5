@@ -1,0 +1,45 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+}
+
+package "Справочники" {
+    class ShipCategory {
+        +category_id: Integer <<PK>>
+        +name: String
+        +description: String
+    }
+    
+    class VoyageType {
+        +voyage_type_id: Integer <<PK>>
+        +type_name: String
+        +description: String
+    }
+    
+    class Ports {
+        +port_id: Integer <<PK>>
+        +name: String
+        +country: String
+        +coordinates: String
+    }
+    
+    class Charterers {
+        +charterer_id: Integer <<PK>>
+        +name: String
+        +contact_person: String
+        +phone: String
+        +email: String
+    }
+    
+    class CargoType {
+        +type_id: Integer <<PK>>
+        +type_name: String
+        +description: String
+    }
+}
+
+@enduml

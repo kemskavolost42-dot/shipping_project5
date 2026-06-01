@@ -1,0 +1,79 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+}
+
+package "Внешние сущности" {
+    class Charterers << (S,#E8F4FD) >> {
+        +charterer_id: Integer <<PK>>
+    }
+    
+    class Cargo << (S,#E8F4FD) >> {
+        +cargo_id: Integer <<PK>>
+    }
+    
+    class Voyage << (S,#E8F4FD) >> {
+        +voyage_id: Integer <<PK>>
+    }
+    
+    class User << (S,#E8F4FD) >> {
+        +user_id: Integer <<PK>>
+    }
+    
+    class Ports << (S,#E8F4FD) >> {
+        +port_id: Integer <<PK>>
+    }
+}
+
+package "Заказы и билеты" {
+    class Orders {
+        +order_id: Integer <<PK>>
+        +charterer_id: Integer <<FK>>
+        +cargo_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +order_date: DateTime
+        +total_price: Numeric
+        +status: String
+    }
+    
+    class Tickets {
+        +ticket_id: Integer <<PK>>
+        +user_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +passenger_name: String
+        +seat_number: String
+        +ticket_price: Numeric
+        +purchase_date: DateTime
+        +status: String
+    }
+    
+    class TransportOrders {
+        +transport_order_id: Integer <<PK>>
+        +user_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +cargo_description: Text
+        +cargo_weight: Numeric
+        +from_port_id: Integer <<FK>>
+        +to_port_id: Integer <<FK>>
+        +order_date: DateTime
+        +total_price: Numeric
+        +status: String
+    }
+}
+
+' Связи
+Charterers "1" --> "0..*" Orders : charterer
+Cargo "1" --> "0..*" Orders : cargo
+Voyage "1" --> "0..*" Orders : orders
+Voyage "1" --> "0..*" Tickets : tickets
+Voyage "1" --> "0..*" TransportOrders : transport_orders
+User "1" --> "0..*" Tickets : tickets
+User "1" --> "0..*" TransportOrders : transport_orders
+Ports "1" --> "0..*" TransportOrders : from_port
+Ports "1" --> "0..*" TransportOrders : to_port
+
+@enduml

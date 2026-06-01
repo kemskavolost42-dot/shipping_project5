@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Физический уровень модели данных — Часть 1: Справочники
+
+package "Справочники" {
+    class "ship_categories" as ShipCategory {
+        +category_id: INTEGER PK, Auto
+        +name: VARCHAR(255) NOT NULL
+        +description: VARCHAR(255)
+    }
+    
+    class "voyage_types" as VoyageType {
+        +voyage_type_id: INTEGER PK, Auto
+        +type_name: VARCHAR(255) NOT NULL
+        +description: VARCHAR(255)
+    }
+    
+    class "ports" as Ports {
+        +port_id: INTEGER PK, Auto
+        +name: VARCHAR(255) NOT NULL
+        +country: VARCHAR(255)
+        +coordinates: VARCHAR(255)
+    }
+    
+    class "charterers" as Charterers {
+        +charterer_id: INTEGER PK, Auto
+        +name: VARCHAR(255) NOT NULL
+        +contact_person: VARCHAR(255)
+        +phone: VARCHAR(50)
+        +email: VARCHAR(255)
+    }
+    
+    class "cargo_types" as CargoType {
+        +type_id: INTEGER PK, Auto
+        +type_name: VARCHAR(255) NOT NULL
+        +description: VARCHAR(255)
+    }
+}
+
+@enduml
