@@ -1,0 +1,37 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+
+actor "Пассажир" as Passenger
+participant "Browser" as Browser
+participant "Flask App\n(TicketController)" as Flask
+participant "TicketService" as Service
+participant "SQLAlchemy ORM" as ORM
+database "SQLite" as DB
+
+Passenger -> Browser : Выбор рейса и места
+Browser -> Flask : POST /api/tickets\n(voyage_id, passenger_name, seat_number)
+Flask -> Service : buy_ticket(data)
+
+Service -> ORM : Проверка доступности места
+ORM -> DB : SELECT COUNT(*) FROM tickets\nWHERE voyage_id = ? AND seat_number = ?
+DB --> ORM : Количество (0 или 1)
+
+alt Место свободно
+    ORM --> Service : Место доступно
+    Service -> ORM : Создание Ticket\n(status="booked")
+    ORM -> DB : INSERT INTO tickets
+    DB --> ORM : ticket_id
+    ORM --> Service : Объект Ticket
+    Service --> Flask : {success: true, ticket}
+    Flask --> Browser : 200 OK + данные билета
+    Browser --> Passenger : Отображение билета
+else Место занято
+    ORM --> Service : Место недоступно
+    Service --> Flask : {success: false, error: "Место занято"}
+    Flask --> Browser : 409 Conflict
+    Browser --> Passenger : Сообщение об ошибке
+end
+
+@enduml

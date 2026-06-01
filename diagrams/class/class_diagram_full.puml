@@ -1,0 +1,212 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+package "Справочники" {
+    class ShipCategory {
+        +category_id: Integer <<PK>>
+        +name: String
+        +description: String
+    }
+    
+    class VoyageType {
+        +voyage_type_id: Integer <<PK>>
+        +type_name: String
+        +description: String
+    }
+    
+    class Ports {
+        +port_id: Integer <<PK>>
+        +name: String
+        +country: String
+        +coordinates: String
+    }
+    
+    class Charterers {
+        +charterer_id: Integer <<PK>>
+        +name: String
+        +contact_person: String
+        +phone: String
+        +email: String
+    }
+    
+    class CargoType {
+        +type_id: Integer <<PK>>
+        +type_name: String
+        +description: String
+    }
+}
+
+package "Основные сущности" {
+    class Ship {
+        +ship_id: Integer <<PK>>
+        +name: String
+        +cargo_capacity: Integer
+        +passenger_capacity: Integer
+        +home_port: Integer <<FK>>
+        +purpose: String
+        +coordinates: String
+        +repair_date: Date
+        +category_id: Integer <<FK>>
+    }
+    
+    class Crew {
+        +crew_id: Integer <<PK>>
+        +first_name: String
+        +last_name: String
+        +position: String
+        +ship_id: Integer <<FK>>
+    }
+    
+    class Cargo {
+        +cargo_id: Integer <<PK>>
+        +name: String
+        +weight: Numeric
+        +type_id: Integer <<FK>>
+        +description: String
+        +price: Numeric
+    }
+    
+    class Voyage {
+        +voyage_id: Integer <<PK>>
+        +ship_id: Integer <<FK>>
+        +general_cargo: Integer <<FK>>
+        +charterer_id: Integer <<FK>>
+        +departure_port_id: Integer <<FK>>
+        +loading_port_id: Integer <<FK>>
+        +arrival_port_id: Integer <<FK>>
+        +voyage_type_id: Integer <<FK>>
+        +departure_time: DateTime
+        +arrival_time: DateTime
+        +status: String
+    }
+    
+    class RouteStops {
+        +stop_id: Integer <<PK>>
+        +voyage_id: Integer <<FK>>
+        +port_id: Integer <<FK>>
+        +planned_departure_time: DateTime
+        +actual_departure_time: DateTime
+        +planned_arrival_time: DateTime
+        +actual_arrival_time: DateTime
+        +delay_reason: String
+        +stop_order: Integer
+    }
+}
+
+package "Заказы и билеты" {
+    class Orders {
+        +order_id: Integer <<PK>>
+        +charterer_id: Integer <<FK>>
+        +cargo_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +order_date: DateTime
+        +total_price: Numeric
+        +status: String
+    }
+    
+    class Tickets {
+        +ticket_id: Integer <<PK>>
+        +user_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +passenger_name: String
+        +seat_number: String
+        +ticket_price: Numeric
+        +purchase_date: DateTime
+        +status: String
+    }
+    
+    class TransportOrders {
+        +transport_order_id: Integer <<PK>>
+        +user_id: Integer <<FK>>
+        +voyage_id: Integer <<FK>>
+        +cargo_description: Text
+        +cargo_weight: Numeric
+        +from_port_id: Integer <<FK>>
+        +to_port_id: Integer <<FK>>
+        +order_date: DateTime
+        +total_price: Numeric
+        +status: String
+    }
+}
+
+package "Пользователи" {
+    class User {
+        +user_id: Integer <<PK>>
+        +username: String
+        +password: String
+        +role: String
+        +set_password(password)
+        +check_password(password): Boolean
+    }
+}
+
+package "Отчёты и логи" {
+    class DelayReport {
+        +report_id: Integer <<PK>>
+        +ship_id: Integer <<FK>>
+        +port_id: Integer <<FK>>
+        +delay_reason: String
+        +delay_duration: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+        +stop_id: Integer <<FK>>
+    }
+    
+    class ShipChangeLog {
+        +log_id: Integer <<PK>>
+        +ship_id: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+    }
+    
+    class VoyageChangeLog {
+        +log_id: Integer <<PK>>
+        +voyage_id: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+    }
+}
+
+' Связи - Справочники
+ShipCategory "1" --> "0..*" Ship : category
+VoyageType "1" --> "0..*" Voyage : voyage_type
+Ports "1" --> "0..*" Ship : home_port
+Ports "1" --> "0..*" Voyage : departure_port
+Ports "1" --> "0..*" Voyage : loading_port
+Ports "1" --> "0..*" Voyage : arrival_port
+Ports "1" --> "0..*" RouteStops : port
+Charterers "1" --> "0..*" Orders : charterer
+Charterers "0..1" --> "0..*" Voyage : charterer
+CargoType "1" --> "0..*" Cargo : cargo_type
+
+' Связи - Основные сущности
+Ship "1" --> "0..*" Crew : экипаж
+Ship "1" --> "0..*" Voyage : судно
+Cargo "0..1" --> "0..*" Voyage : груз
+Voyage "1" --> "0..*" RouteStops : остановки
+Voyage "1" --> "0..*" Orders : заказы
+Voyage "1" --> "0..*" Tickets : билеты
+Voyage "1" --> "0..*" TransportOrders : transport_orders
+
+' Связи - Заказы и билеты
+User "1" --> "0..*" Tickets : tickets
+User "1" --> "0..*" TransportOrders : transport_orders
+
+' Связи - Отчёты
+Ship "1" --> "0..*" DelayReport : delay_reports
+Ports "1" --> "0..*" DelayReport : delay_reports
+RouteStops "0..1" --> "0..*" DelayReport : delay_report
+Ship "1" --> "0..*" ShipChangeLog : логирование
+Voyage "1" --> "0..*" VoyageChangeLog : логирование
+
+@enduml

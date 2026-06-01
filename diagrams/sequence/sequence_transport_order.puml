@@ -1,0 +1,39 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+
+actor "Заказчик" as Customer
+participant "Browser" as Browser
+participant "Flask App\n(OrderController)" as Flask
+participant "OrderService" as Service
+participant "SQLAlchemy ORM" as ORM
+database "SQLite" as DB
+
+Customer -> Browser : Заполнение формы заказа\n(груз, маршрут, дата)
+Browser -> Flask : POST /api/transport_orders\n(cargo_desc, from_port, to_port, weight)
+Flask -> Service : create_transport_order(data)
+
+Service -> ORM : TransportOrder(customer_id=..., ...)
+ORM -> DB : INSERT INTO transport_orders
+DB --> ORM : ID заказа
+ORM --> Service : Объект TransportOrder
+
+Service -> Service : Автоматический поиск\nподходящего рейса
+Service -> ORM : SELECT * FROM voyages\nWHERE cargo_capacity >= weight
+ORM -> DB : Запрос
+DB --> ORM : Список рейсов
+ORM --> Service : Список Voyage
+
+alt Подходящий рейс найден
+    Service -> ORM : Связать заказ с рейсом
+    ORM -> DB : UPDATE transport_orders\nSET voyage_id = ...
+    DB --> ORM : OK
+    Flask --> Browser : {success: true, assigned_voyage}
+else Рейс не найден
+    Flask --> Browser : {success: true, status: "pending_assignment"}
+end
+
+Browser --> Customer : 200 OK + результат
+
+@enduml

@@ -1,0 +1,65 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+}
+
+package "Внешние сущности" {
+    class Ship << (S,#E8F4FD) >> {
+        +ship_id: Integer <<PK>>
+    }
+    
+    class Ports << (S,#E8F4FD) >> {
+        +port_id: Integer <<PK>>
+    }
+    
+    class RouteStops << (S,#E8F4FD) >> {
+        +stop_id: Integer <<PK>>
+    }
+    
+    class Voyage << (S,#E8F4FD) >> {
+        +voyage_id: Integer <<PK>>
+    }
+}
+
+package "Отчёты и логи" {
+    class ShipChangeLog {
+        +log_id: Integer <<PK>>
+        +ship_id: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+    }
+    
+    class VoyageChangeLog {
+        +log_id: Integer <<PK>>
+        +voyage_id: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+    }
+    
+    class DelayReport {
+        +report_id: Integer <<PK>>
+        +ship_id: Integer <<FK>>
+        +port_id: Integer <<FK>>
+        +delay_reason: String
+        +delay_duration: Integer
+        +change_date: DateTime
+        +change_type: String
+        +user_id: Integer
+        +stop_id: Integer <<FK>>
+    }
+}
+
+' Связи
+Ship "1" --> "0..*" ShipChangeLog : логирование
+Ship "1" --> "0..*" DelayReport : delay_reports
+Ports "1" --> "0..*" DelayReport : delay_reports
+RouteStops "0..1" --> "0..*" DelayReport : delay_report
+Voyage "1" --> "0..*" VoyageChangeLog : логирование
+
+@enduml

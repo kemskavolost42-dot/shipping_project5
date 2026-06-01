@@ -1,0 +1,82 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Логический уровень модели данных — Часть 3: Заказы и билеты
+
+package "Заказы и билеты" {
+    class "Внутренний заказ" as Orders {
+        +Идентификатор: PK
+        +Дата заказа
+        +Общая стоимость
+        +Статус
+        +Фрахтователь: FK → Фрахтователи
+        +Груз: FK → Груз
+        +Рейс: FK → Рейс
+    }
+    
+    class "Билет" as Tickets {
+        +Идентификатор: PK
+        +ФИО пассажира
+        +Номер места
+        +Стоимость
+        +Дата покупки
+        +Статус
+        +Пассажир: FK → Пользователи
+        +Рейс: FK → Рейс
+    }
+    
+    class "Транспортный заказ" as TransportOrders {
+        +Идентификатор: PK
+        +Описание груза
+        +Вес груза
+        +Дата создания
+        +Общая стоимость
+        +Статус
+        +Заказчик: FK → Пользователи
+        +Рейс: FK → Рейс
+        +Порт отправления: FK → Порты
+        +Порт назначения: FK → Порты
+    }
+}
+
+package "Внешние сущности" {
+    class "Пользователи" as User << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Рейс" as Voyage << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Порты" as Ports << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Фрахтователи" as Charterers << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+    
+    class "Груз" as Cargo << (S,#E8F4FD) >> {
+        +Идентификатор: PK
+    }
+}
+
+' Связи
+User "1" --> "0..*" Tickets : пассажир
+User "1" --> "0..*" TransportOrders : заказчик
+Voyage "1" --> "0..*" Tickets : рейс
+Voyage "1" --> "0..*" TransportOrders : рейс
+Voyage "1" --> "0..*" Orders : рейс
+Charterers "1" --> "0..*" Orders : фрахтователь
+Cargo "1" --> "0..*" Orders : груз
+Ports "1" --> "0..*" TransportOrders : порт отправления
+Ports "1" --> "0..*" TransportOrders : порт назначения
+
+@enduml

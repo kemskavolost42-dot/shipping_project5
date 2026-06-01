@@ -1,0 +1,119 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Физический уровень модели данных — Часть 5: Отчёты, логи и координаты
+
+package "Мониторинг" {
+    class "ship_coordinates" as ShipCoordinates {
+        +coord_id: INTEGER PK, Auto
+        +latitude: NUMERIC(10,6)
+        +longitude: NUMERIC(10,6)
+        +recorded_at: DATETIME DEFAULT CURRENT_TIMESTAMP
+        +ship_id: INTEGER FK → ships
+    }
+    
+    class "delay_reports" as DelayReport {
+        +report_id: INTEGER PK, Auto
+        +ship_id: INTEGER FK → ships
+        +port_id: INTEGER FK → ports
+        +stop_id: INTEGER FK → route_stops ON DELETE CASCADE
+        +delay_reason: VARCHAR(255) NOT NULL
+        +delay_duration: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+}
+
+package "Логи изменений" {
+    class "ship_change_log" as ShipChangeLog {
+        +log_id: INTEGER PK, Auto
+        +ship_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "voyage_change_log" as VoyageChangeLog {
+        +log_id: INTEGER PK, Auto
+        +voyage_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "route_stops_change_log" as RouteStopsChangeLog {
+        +log_id: INTEGER PK, Auto
+        +stop_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "ports_change_log" as PortsChangeLog {
+        +log_id: INTEGER PK, Auto
+        +port_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "cargo_change_log" as CargoChangeLog {
+        +log_id: INTEGER PK, Auto
+        +cargo_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "crew_change_log" as CrewChangeLog {
+        +log_id: INTEGER PK, Auto
+        +crew_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+    
+    class "charterers_change_log" as CharterersChangeLog {
+        +log_id: INTEGER PK, Auto
+        +charterer_id: INTEGER
+        +change_date: DATETIME
+        +change_type: VARCHAR(50)
+        +user_id: INTEGER
+    }
+}
+
+package "Внешние таблицы" {
+    class "ships" as Ship << (S,#E8F4FD) >> {
+        +ship_id: INTEGER PK
+    }
+    
+    class "ports" as Ports << (S,#E8F4FD) >> {
+        +port_id: INTEGER PK
+    }
+    
+    class "route_stops" as RouteStops << (S,#E8F4FD) >> {
+        +stop_id: INTEGER PK
+    }
+    
+    class "voyages" as Voyage << (S,#E8F4FD) >> {
+        +voyage_id: INTEGER PK
+    }
+}
+
+' Связи
+Ship "1" --> "0..*" ShipCoordinates : ship_id
+Ship "1" --> "0..*" DelayReport : ship_id
+Ship "1" --> "0..*" ShipChangeLog : логирование
+Ports "1" --> "0..*" DelayReport : port_id
+RouteStops "0..1" --> "0..*" DelayReport : stop_id
+Voyage "1" --> "0..*" VoyageChangeLog : логирование
+
+@enduml

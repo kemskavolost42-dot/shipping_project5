@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+}
+
+package "Пользователи" {
+    class User {
+        +user_id: Integer <<PK>>
+        +username: String
+        +password: String
+        +role: String
+        +set_password(password)
+        +check_password(password): Boolean
+    }
+}
+
+@enduml

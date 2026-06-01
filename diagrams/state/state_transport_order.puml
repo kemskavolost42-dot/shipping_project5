@@ -1,0 +1,39 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam state {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+[*] --> Pending : Создание заказа
+
+state Pending : Заказ создан, ожидает\nподтверждения или назначения рейса
+
+Pending --> Confirmed : Подтверждение администратором\n(назначение рейса)
+Pending --> Cancelled : Отмена клиентом
+
+state Confirmed : Рейс назначен,\nожидание отправления
+
+Confirmed --> InProgress : Рейс начался
+Confirmed --> Cancelled : Отмена (до начала рейса)
+
+state InProgress : Рейс в пути,\nгруз перевозится
+
+InProgress --> Delayed : Задержка рейса
+InProgress --> Completed : Рейс завершён\n(груз доставлен)
+
+state Delayed : Рейс задержан,\nожидание нового времени прибытия
+
+Delayed --> InProgress : Возобновление
+
+
+state Completed : Заказ выполнен,\nгруз доставлен
+state Cancelled : Заказ отменён
+
+Completed --> [*]
+Cancelled --> [*]
+
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam state {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+[*] --> Planned : Создание рейса
+
+state Planned : Рейс запланирован,\nидёт набор груза/пассажиров
+
+Planned --> Active : Рейс активирован\n(отправление из порта)
+Planned --> Cancelled : Отмена рейса
+
+state Active : Рейс в пути,\nсудно следует по маршруту
+
+Active --> Delayed : Задержка\n(погода, технические причины)
+Active --> Arrived : Прибытие в порт назначения
+
+state Delayed : Рейс задержан
+
+Delayed --> Active : Возобновление движения
+
+
+state Arrived : Судно прибыло,\nвыгрузка/посадка завершена
+state Cancelled : Рейс отменён
+
+Arrived --> [*]
+Cancelled --> [*]
+
+@enduml

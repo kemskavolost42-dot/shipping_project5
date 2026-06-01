@@ -1,0 +1,84 @@
+@startuml
+!theme plain
+
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F4FD
+    BorderColor #2980B9
+    ArrowColor #2C3E50
+}
+
+title Физический уровень модели данных — Часть 2: Основные сущности
+
+package "Основные сущности" {
+    class "ships" as Ship {
+        +ship_id: INTEGER PK, Auto
+        +name: VARCHAR(255) NOT NULL
+        +cargo_capacity: NUMERIC(10,2)
+        +passenger_capacity: INTEGER
+        +purpose: VARCHAR(50)
+        +coordinates: VARCHAR(255)
+        +repair_date: DATE
+        +home_port: INTEGER FK → ports
+        +category_id: INTEGER FK → ship_categories
+    }
+    
+    class "crew" as Crew {
+        +crew_id: INTEGER PK, Auto
+        +first_name: VARCHAR(255)
+        +last_name: VARCHAR(255)
+        +position: VARCHAR(255)
+        +ship_id: INTEGER FK → ships
+    }
+    
+    class "cargo" as Cargo {
+        +cargo_id: INTEGER PK, Auto
+        +name: VARCHAR(255) NOT NULL
+        +weight: NUMERIC(10,2)
+        +description: TEXT
+        +price: NUMERIC(10,2)
+        +type_id: INTEGER FK → cargo_types
+    }
+    
+    class "voyages" as Voyage {
+        +voyage_id: INTEGER PK, Auto
+        +ship_id: INTEGER FK → ships
+        +general_cargo: INTEGER FK → cargo
+        +charterer_id: INTEGER FK → charterers
+        +departure_port_id: INTEGER FK → ports
+        +loading_port_id: INTEGER FK → ports
+        +arrival_port_id: INTEGER FK → ports
+        +voyage_type_id: INTEGER FK → voyage_types
+        +departure_time: DATETIME
+        +arrival_time: DATETIME
+        +status: VARCHAR(50) DEFAULT 'planned'
+    }
+    
+    class "route_stops" as RouteStops {
+        +stop_id: INTEGER PK, Auto
+        +voyage_id: INTEGER FK → voyages
+        +port_id: INTEGER FK → ports
+        +planned_departure_time: DATETIME
+        +actual_departure_time: DATETIME
+        +planned_arrival_time: DATETIME
+        +actual_arrival_time: DATETIME
+        +delay_reason: VARCHAR(255)
+        +stop_order: INTEGER
+    }
+}
+
+' Связи
+ShipCategory "1" --> "0..*" Ship : category
+Ports "1" --> "0..*" Ship : home_port
+Ship "1" --> "0..*" Crew : экипаж
+CargoType "1" --> "0..*" Cargo : cargo_type
+Ship "1" --> "0..*" Voyage : ship_id
+Cargo "0..1" --> "0..*" Voyage : general_cargo
+Charterers "0..1" --> "0..*" Voyage : charterer_id
+Ports "1" --> "0..*" Voyage : departure_port_id
+Ports "1" --> "0..*" Voyage : loading_port_id
+Ports "1" --> "0..*" Voyage : arrival_port_id
+VoyageType "1" --> "0..*" Voyage : voyage_type_id
+Voyage "1" --> "0..*" RouteStops : voyage_id
+
+@enduml
